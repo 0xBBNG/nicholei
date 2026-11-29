@@ -1,0 +1,38 @@
+id: android-weak-hash
+
+info:
+  name: Weak Hash Algorithms (MD5 / SHA-1)
+  author: nicholei
+  severity: medium
+  description: |
+    The code uses MD5 or SHA-1, which are vulnerable to collisions. This is a vulnerability when they
+    protect integrity or passwords (signatures, tokens, password hashing). Non-security uses such as
+    cache keys are acceptable, so check each call site.
+  remediation: Use SHA-256 or stronger for integrity, and a slow KDF (Argon2, scrypt, PBKDF2) for passwords.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0014/
+  classification:
+    cwe-id: CWE-328
+    owasp-mobile: M10:2024 Insufficient Cryptography
+    masvs: MASVS-CRYPTO-1
+  tags: android,code,crypto,hash,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: weak-hash
+        severity: high
+        dsl: ['key == "android_weak_hash"']
+      - type: dsl
+        name: md5
+        dsl: ['key == "android_md5"']
+      - type: dsl
+        name: sha1
+        dsl: ['key == "android_sha1"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

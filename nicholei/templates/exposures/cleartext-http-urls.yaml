@@ -1,0 +1,40 @@
+id: cleartext-http-urls
+
+info:
+  name: Cleartext HTTP URLs Referenced (Review List)
+  author: nicholei
+  severity: info
+  description: |
+    http:// URLs found in the code and resources. XML namespaces, documentation sites and
+    local/placeholder hosts are filtered out; most of what remains still comes from SDK strings. Use it
+    as a review list: identify the app's own endpoints and confirm with a proxy whether any are
+    requested over HTTP. Whether cleartext requests can succeed at all is decided by
+    android-cleartext-traffic / the Network Security Config on Android and by ATS on iOS. Report a
+    finding when an app endpoint is reachable over HTTP.
+  remediation: Serve every endpoint over HTTPS and remove unused URLs.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0019/
+  classification:
+    cwe-id: CWE-319
+    owasp-mobile: M5:2024 Insecure Communication
+    masvs: MASVS-NETWORK-1
+  tags: network,cleartext,url,inventory,mobsf,android,ios
+  platform: android,ios
+
+variables:
+  # namespace / documentation hosts that are never real endpoints (regex, matched right after http://)
+  ignored_hosts: '(?:[a-z0-9-]+\.)*(?:w3\.org|android\.com|apache\.org|xmlpull\.org|adobe\.com|microsoft\.com|xmlsoap\.org|purl\.org|apple\.com|sun\.com|oracle\.com|xml\.org|json-schema\.org|example\.(?:com|org|net)|openxmlformats\.org|useplus\.org|iptc\.org|slf4j\.org|creativecommons\.org|opengis\.net|exslt\.org|mozilla\.org|gnu\.org|openssl\.org|ietf\.org|unicode\.org|iana\.org|wikipedia\.org|github\.com|schema\.org|ogp\.me|jquery\.com|fasterxml\.com|bouncycastle\.org|eclipse\.org|jcp\.org|xmlns\.com|opensource\.org|fb\.me|reactjs\.org|react\.dev|momentjs\.com|lodash\.com|npmjs\.(?:com|org)|nodejs\.org|expo\.(?:dev|io)|babeljs\.io|reactnative\.dev)(?::\d+)?(?:[/?#]|$)'
+  # loopback, private-use and placeholder names
+  # (www.<word> alone - e.g. "http://www.css" - is a string fragment, not a host)
+  local_hosts: '(?:localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|10\.0\.2\.2|www\.[A-Za-z]+|[^/:]+\.(?:local|localhost|lan|internal|test|invalid|example|start|home))(?::\d+)?(?:[/?#]|$)'
+
+mobsf:
+  - select: ['urls[*].urls[*]']
+    matchers:
+      - type: dsl
+        # a host with a real-looking TLD, not documentation / local / placeholder
+        dsl: ['regex("^http://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(?::\\d+)?(?:[/?#]|$)", item) && !regex("^http://" + ignored_hosts, item) && !regex("^http://" + local_hosts, item)']
+    extractors:
+      - type: dsl
+        name: url
+        dsl: ['item']

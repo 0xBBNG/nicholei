@@ -1,0 +1,60 @@
+id: android-vulnerable-os-version
+
+info:
+  name: App Can Be Installed on a Vulnerable Unpatched Android Version
+  author: nicholei
+  severity: high
+  description: |
+    The application's minSdkVersion lets it be installed on old Android releases that no longer get
+    security updates and carry many publicly known, unpatched vulnerabilities. MobSF raised this
+    in the manifest analysis ("App can be installed on a vulnerable unpatched Android version").
+  impact: |
+    On such devices, attackers can use public OS-level exploits (privilege escalation, WebView/media
+    framework RCEs, broken TLS stacks) to compromise the app's sandbox and data, regardless of how
+    securely the app itself is coded.
+  remediation: |
+    Raise minSdkVersion to a release that still receives security patches (MobSF recommends
+    Android 10 / API 29 or later). If old devices must stay supported, enforce a server-side
+    minimum OS / security-patch-level policy (e.g. Play Integrity verdicts) for sensitive flows.
+  reference:
+    - https://developer.android.com/guide/topics/manifest/uses-sdk-element
+    - https://source.android.com/docs/security/bulletin
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-CODE/MASTG-TEST-0009/
+  classification:
+    cwe-id: CWE-1104
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-CODE-1
+  tags: android,manifest,min-sdk,mobsf
+  platform: android
+
+mobsf:
+  - select:
+      - manifest_analysis.manifest_findings[*]   # MobSF 3.x / 4.x
+      - manifest_analysis[*]                     # legacy MobSF (list of findings)
+    # MobSF has two levels for this check, and this template keeps MobSF's grading
+    # (thresholds as of MobSF 4.4.3, StaticAnalyzer/views/android/manifest_analysis.py):
+    #   vulnerable_os_version   (high)    -> minSdk < 26 (below Android 8.0), "unpatched"
+    #   vulnerable_os_version2  (warning) -> minSdk 26-28 (Android 8.0-9)
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: unpatched
+        severity: high
+        dsl:
+          - 'item.rule == "vulnerable_os_version" || regex("(?i)vulnerable\\s+un?patched\\s+android", item.title)'
+      - type: dsl
+        name: outdated
+        severity: medium
+        dsl:
+          - 'item.rule == "vulnerable_os_version2" || (regex("(?i)installed on a vulnerable android version", item.title) && !regex("(?i)un?patched", item.title))'
+    extractors:
+      - type: regex
+        name: android_version
+        regex:
+          - 'Android(?:\s+version)?\s+(\d[\d.\-]*\d|\d)'
+        group: 1
+      - type: regex
+        name: min_sdk_level
+        regex:
+          - 'minSdk=(\d+)'
+        group: 1

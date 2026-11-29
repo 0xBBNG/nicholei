@@ -1,0 +1,67 @@
+id: ios-ats-weak-settings
+
+info:
+  name: Weak App Transport Security Exceptions
+  author: nicholei
+  severity: high
+  description: |
+    ATS exceptions that weaken transport security for part of the app's traffic:
+      * web-content-arbitrary-loads / media-arbitrary-loads: ATS disabled for WebView or AVFoundation content;
+      * insecure-http-exception: plain HTTP allowed for an exception domain;
+      * weak-tls: an exception domain accepts TLS 1.0 / 1.1;
+      * no-forward-secrecy: forward secrecy not required for an exception domain;
+      * local-networking: HTTP allowed to local-network hosts (.local, IPs, unqualified names);
+      * no-certificate-transparency: Certificate Transparency not required.
+  remediation: Remove exceptions that are not strictly required, use TLS 1.2+ with forward secrecy, and scope exceptions to exact domains.
+  reference:
+    - https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity/nsexceptiondomains
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-NETWORK/MASTG-TEST-0065/
+  classification:
+    cwe-id: CWE-757
+    owasp-mobile: M5:2024 Insecure Communication
+    masvs: MASVS-NETWORK-1
+  tags: ios,ats,network,tls,mobsf
+  platform: ios
+
+variables:
+  named: '(?i)AllowsArbitraryLoads is allowed|Insecure WebView load|Insecure media load|Insecure local networking|^Insecure communication|NSExceptionMinimumTLSVersion|NSExceptionRequiresForwardSecrecy|NSRequiresCertificateTransparency|File Sharing|documents in place'
+
+# Matcher names are shared by both blocks, so the same issue seen by MobSF and in Info.plist becomes
+# one finding. Severities follow MobSF, except local-networking (MobSF: high), which only covers
+# local-network hosts and is rated medium here.
+mobsf:
+  - select: ['ats_analysis.ats_findings[*]', 'ats_analysis[*]']
+    matchers-condition: or
+    matchers:
+      - {type: dsl, name: web-content-arbitrary-loads, dsl: ['regex("(?i)Insecure WebView load", default(item.issue, ""))']}
+      - {type: dsl, name: media-arbitrary-loads, dsl: ['regex("(?i)Insecure media load", default(item.issue, ""))']}
+      - {type: dsl, name: insecure-http-exception, dsl: ['regex("(?i)^Insecure communication", default(item.issue, ""))']}
+      - {type: dsl, name: weak-tls, dsl: ['regex("(?i)NSExceptionMinimumTLSVersion set to TLSv1\\.[01]", default(item.issue, ""))']}
+      - {type: dsl, name: no-forward-secrecy, dsl: ['regex("(?i)NSExceptionRequiresForwardSecrecy", default(item.issue, "")) && lower(item.severity) == "high"']}
+      - {type: dsl, name: local-networking, severity: medium, dsl: ['regex("(?i)Insecure local networking", default(item.issue, ""))']}
+      - {type: dsl, name: no-certificate-transparency, severity: medium, dsl: ['regex("(?i)NSRequiresCertificateTransparency", default(item.issue, "")) && lower(item.severity) == "warning"']}
+      # anything else MobSF grades high / warning
+      - {type: dsl, name: other, dsl: ['lower(item.severity) == "high" && !regex(named, default(item.issue, ""))']}
+      - {type: dsl, name: other, severity: medium, dsl: ['lower(item.severity) == "warning" && !regex(named, default(item.issue, ""))']}
+    extractors:
+      - type: dsl
+        name: issue
+        dsl: ['item.issue']
+
+file:
+  - extensions: [plist]
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - {type: dsl, name: web-content-arbitrary-loads, dsl: ['path == ios_info_plist && regex("<key>NSAllowsArbitraryLoadsInWebContent</key>\\s*<true\\s*/>", content)']}
+      - {type: dsl, name: media-arbitrary-loads, dsl: ['path == ios_info_plist && regex("<key>NSAllowsArbitraryLoadsForMedia</key>\\s*<true\\s*/>", content)']}
+      - {type: dsl, name: insecure-http-exception, dsl: ['path == ios_info_plist && regex("<key>NS(?:Temporary)?ExceptionAllowsInsecureHTTPLoads</key>\\s*<true\\s*/>", content)']}
+      - {type: dsl, name: weak-tls, dsl: ['path == ios_info_plist && regex("<key>NS(?:Temporary)?ExceptionMinimumTLSVersion</key>\\s*<string>TLSv1\\.[01]</string>", content)']}
+      - {type: dsl, name: no-forward-secrecy, dsl: ['path == ios_info_plist && regex("<key>NS(?:Temporary)?ExceptionRequiresForwardSecrecy</key>\\s*<false\\s*/>", content)']}
+      - {type: dsl, name: local-networking, severity: medium, dsl: ['path == ios_info_plist && regex("<key>NSAllowsLocalNetworking</key>\\s*<true\\s*/>", content)']}
+    extractors:
+      - type: regex
+        name: exception_domain
+        # domains declared under NSExceptionDomains (dict keys that look like host names)
+        regex: ['<key>((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})</key>\s*<dict>']
+        group: 1

@@ -1,0 +1,47 @@
+id: android-weak-cryptography
+
+info:
+  name: Weak Cryptographic Algorithms or Modes
+  author: nicholei
+  severity: high
+  description: |
+    The code uses broken or misused encryption: ECB mode (including the implicit default of
+    Cipher.getInstance("AES")), CBC with PKCS5/PKCS7 padding (padding-oracle prone when unauthenticated),
+    RSA without OAEP, DES/RC4/other weak ciphers, or static/zero IVs.
+  impact: Encrypted data can be decrypted, its patterns revealed, or ciphertexts tampered with.
+  remediation: |
+    Use authenticated encryption (AES-GCM with a random 12-byte IV per message, or Tink), RSA with
+    OAEP-SHA256, and keys from the Android Keystore.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0013/
+    - https://developer.android.com/privacy-and-security/cryptography
+  classification:
+    cwe-id: CWE-327
+    owasp-mobile: M10:2024 Insufficient Cryptography
+    masvs: MASVS-CRYPTO-1
+  tags: android,code,crypto,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: ecb-mode
+        dsl: ['key in ["android_aes_ecb", "android_aws_ecb_default"]']
+      - type: dsl
+        name: cbc-padding-oracle
+        dsl: ['key == "cbc_padding_oracle"']
+      - type: dsl
+        name: rsa-without-oaep
+        dsl: ['key == "android_rsa_no_oaep"']
+      - type: dsl
+        name: weak-cipher
+        dsl: ['key == "android_weak_ciphers"']
+      - type: dsl
+        name: static-iv
+        dsl: ['key == "android_weak_iv"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

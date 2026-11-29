@@ -1,0 +1,48 @@
+id: android-signing-certificate
+
+info:
+  name: Weak Application Signing
+  author: nicholei
+  severity: high
+  description: |
+    MobSF's certificate analysis found a problem with how the APK is signed:
+      * debug-certificate: the app is signed with the Android debug key, which is public;
+      * janus: v1 (JAR) signing makes the app vulnerable to Janus (CVE-2017-13156) on old Android, letting
+        an attacker prepend a DEX to the APK without breaking the signature;
+      * weak-hash: the certificate uses MD5/SHA-1, which are vulnerable to collisions.
+  remediation: Sign release builds with a private release key using APK Signature Scheme v2/v3 and SHA-256.
+  reference:
+    - https://source.android.com/docs/security/features/apksigning
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-CODE/MASTG-TEST-0038/
+  classification:
+    cwe-id: CWE-347
+    owasp-mobile: M7:2024 Insufficient Binary Protections
+    masvs: MASVS-RESILIENCE-2
+  tags: android,certificate,signing,mobsf
+  platform: android
+
+# certificate_findings entries are [status, description, title]
+mobsf:
+  - select: ['certificate_analysis.certificate_findings[*]']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: debug-certificate
+        severity: high
+        dsl: ['regex("(?i)debug certificate", item[2])']
+      - type: dsl
+        name: janus
+        severity: high
+        dsl: ['regex("(?i)janus", item[2]) && lower(item[0]) == "high"']
+      - type: dsl
+        name: janus
+        severity: medium
+        dsl: ['regex("(?i)janus", item[2]) && lower(item[0]) == "warning"']
+      - type: dsl
+        name: weak-hash
+        severity: high
+        dsl: ['regex("(?i)hash collision", item[2]) && lower(item[0]) == "high"']
+      - type: dsl
+        name: weak-hash
+        severity: medium
+        dsl: ['regex("(?i)hash collision", item[2]) && lower(item[0]) == "warning"']

@@ -1,0 +1,37 @@
+id: android-allow-backup
+
+info:
+  name: Application Data Can Be Backed Up
+  author: nicholei
+  severity: medium
+  description: |
+    android:allowBackup is enabled (explicitly, or implicitly because it is not set). On devices
+    where backups are possible, anyone with physical or ADB access can copy the app's private data,
+    including tokens and cached personal data (e.g. `adb backup`, or device-to-device transfer).
+  remediation: |
+    Set android:allowBackup="false", or limit what gets backed up with android:fullBackupContent /
+    android:dataExtractionRules (Android 12+) and exclude sensitive files.
+  reference:
+    - https://developer.android.com/guide/topics/data/autobackup
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0009/
+  classification:
+    cwe-id: CWE-530
+    owasp-mobile: M9:2024 Insecure Data Storage
+    masvs: MASVS-STORAGE-2
+  tags: android,manifest,backup,mobsf
+  platform: android
+
+mobsf:
+  - select:
+      - manifest_analysis.manifest_findings[*]
+      - manifest_analysis[*]
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: enabled
+        dsl:
+          - 'item.rule == "app_allowbackup" || regex("(?i)application data can be backed up", item.title)'
+      - type: dsl
+        name: not-set
+        dsl:
+          - 'item.rule == "allowbackup_not_set" || regex("(?i)allowBackup.*not set", item.title)'

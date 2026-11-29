@@ -1,0 +1,40 @@
+id: android-app-debuggable
+
+info:
+  name: Application Is Debuggable
+  author: nicholei
+  severity: high
+  description: |
+    The manifest sets android:debuggable="true". Any user with ADB access can attach a debugger
+    to the process, run code as the app (`run-as`), and read its private data directory.
+  remediation: Remove android:debuggable from the manifest (release builds set it to false by default).
+  reference:
+    - https://developer.android.com/guide/topics/manifest/application-element#debug
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0039/
+  classification:
+    cwe-id: CWE-489
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-RESILIENCE-4
+  tags: android,manifest,debuggable,mobsf
+  platform: android
+
+mobsf:
+  - select:
+      - manifest_analysis.manifest_findings[*]
+      - manifest_analysis[*]
+    matchers:
+      - type: dsl
+        dsl:
+          - 'item.rule == "app_is_debuggable" || regex("(?i)debug enabled for app", item.title)'
+
+file:
+  # decompiled tree (apktool/jadx): AndroidManifest.xml is plain text there
+  - extensions: [xml]
+    matchers-condition: and
+    matchers:
+      - type: dsl
+        dsl:
+          - 'ends_with(path, "AndroidManifest.xml")'
+      - type: regex
+        regex:
+          - 'android:debuggable\s*=\s*"true"'

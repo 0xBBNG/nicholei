@@ -1,0 +1,39 @@
+id: android-task-hijacking
+
+info:
+  name: Activities Vulnerable to Task Hijacking (StrandHogg)
+  author: nicholei
+  severity: high
+  description: |
+    Activity task configuration (launchMode, taskAffinity, allowTaskReparenting) lets a malicious app
+    place its own activity in this app's task, so users see a phishing screen that looks like the real
+    app (StrandHogg / StrandHogg 2.0).
+  remediation: |
+    Use the standard launchMode, set android:taskAffinity="" on the application, and raise
+    targetSdkVersion (Android 11+ mitigates StrandHogg 2.0).
+  reference:
+    - https://developer.android.com/privacy-and-security/risks/strandhogg
+  classification:
+    cwe-id: CWE-1021
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-PLATFORM-3
+  tags: android,manifest,strandhogg,mobsf
+  platform: android
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: strandhogg
+        severity: high
+        dsl: ['item.rule in ["task_hijacking", "task_hijacking2"]']
+      - type: dsl
+        name: risky-task-config
+        severity: low
+        dsl: ['item.rule in ["task_affinity_set", "non_standard_launchmode"]']
+    extractors:
+      - type: regex
+        name: activity
+        regex: ['\(([A-Za-z0-9_$.]+\.[A-Za-z0-9_$]+)\)']
+        group: 1

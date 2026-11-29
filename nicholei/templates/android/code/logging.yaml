@@ -1,0 +1,32 @@
+id: android-logging
+
+info:
+  name: Application Logging
+  author: nicholei
+  severity: info
+  description: |
+    The app writes to the system log (android.util.Log / System.out). Logs are readable through ADB,
+    bug reports and, on old devices, by other apps. Verify dynamically (adb logcat) that no tokens,
+    credentials or personal data are logged.
+  remediation: Strip verbose/debug logging from release builds (R8 -assumenosideeffects or a no-op logger in release).
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0003/
+  classification:
+    cwe-id: CWE-532
+    owasp-mobile: M9:2024 Insecure Data Storage
+    masvs: MASVS-STORAGE-2
+  tags: android,code,logging,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers:
+      - type: dsl
+        dsl: ['key == "android_logging"']
+    extractors:
+      - type: dsl
+        name: affected_file   # capped: logging calls are usually everywhere
+        dsl: ['head(keys(item.files), 40)']
+      - type: dsl
+        name: file_count
+        dsl: ['len(item.files)']

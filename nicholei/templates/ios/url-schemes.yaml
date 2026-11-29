@@ -1,0 +1,36 @@
+id: ios-url-schemes
+
+info:
+  name: Custom URL Scheme Inventory
+  author: nicholei
+  severity: info
+  description: |
+    Custom URL schemes registered in Info.plist (CFBundleURLTypes). Any app can open them, and any app
+    can register the same scheme, so test each handler for authentication bypass, unvalidated
+    parameters and WebView navigation. Prefer Universal Links for anything sensitive.
+  remediation: Validate every URL parameter, require authentication before sensitive actions, and use Universal Links for OAuth / password-reset flows.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-PLATFORM/MASTG-TEST-0075/
+  classification:
+    cwe-id: CWE-939
+    masvs: MASVS-PLATFORM-1
+  tags: ios,deeplink,url-scheme,inventory,mobsf
+  platform: ios
+
+mobsf:
+  - select: ['bundle_url_types[*]']
+    extractors:
+      - type: dsl
+        name: scheme
+        dsl: ['item.CFBundleURLSchemes']
+
+# Without MobSF: CFBundleURLSchemes from the main app's Info.plist.
+file:
+  - extensions: [plist]
+    matchers:
+      - type: dsl
+        dsl: ['path == ios_info_plist && contains(content, "CFBundleURLSchemes")']
+    extractors:
+      - type: dsl
+        name: scheme
+        dsl: ['regex_all("<string>([^<]+)</string>", join(" ", regex_all("(?s)<key>CFBundleURLSchemes</key>\s*<array>(.*?)</array>", content, 1)), 1)']

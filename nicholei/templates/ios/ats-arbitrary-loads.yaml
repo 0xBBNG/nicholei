@@ -1,0 +1,34 @@
+id: ios-ats-arbitrary-loads
+
+info:
+  name: App Transport Security Allows Arbitrary Loads
+  author: nicholei
+  severity: high
+  description: |
+    Info.plist sets NSAllowsArbitraryLoads, which turns App Transport Security off globally, so the app
+    may talk to servers over plain HTTP or with weak TLS. Other, narrower ATS exceptions are reported by
+    ios-ats-weak-settings.
+  remediation: Remove NSAllowsArbitraryLoads and keep ATS exceptions to the specific domains that need them.
+  reference:
+    - https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-NETWORK/MASTG-TEST-0065/
+  classification:
+    cwe-id: CWE-319
+    owasp-mobile: M5:2024 Insecure Communication
+    masvs: MASVS-NETWORK-1
+  tags: ios,ats,network,mobsf
+  platform: ios
+
+mobsf:
+  - select: ['ats_analysis.ats_findings[*]', 'ats_analysis[*]']
+    matchers:
+      - type: dsl
+        dsl: ['regex("(?i)AllowsArbitraryLoads is allowed", default(item.issue, item.title))']
+
+# Without MobSF: the main app's Info.plist (binary plists are decoded to XML). Frameworks' plists are
+# ignored, since iOS only applies the app bundle's ATS settings.
+file:
+  - extensions: [plist]
+    matchers:
+      - type: dsl
+        dsl: ['path == ios_info_plist && regex("<key>NSAllowsArbitraryLoads</key>\\s*<true\\s*/>", content)']

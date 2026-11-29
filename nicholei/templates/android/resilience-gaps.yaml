@@ -1,0 +1,66 @@
+id: android-resilience-gaps
+
+info:
+  name: Missing Resilience / Anti-Tampering Controls
+  author: nicholei
+  severity: low
+  description: |
+    MobSF's code analysis found no evidence of these defence-in-depth controls:
+      * no-root-detection: no root/jailbreak detection, SafetyNet or Play Integrity checks;
+      * no-tamper-detection: no signature / package / installer integrity checks;
+      * no-certificate-pinning: no pinning in code and no pin-set in the Network Security Config;
+      * no-screenshot-protection: FLAG_SECURE is never set, so sensitive screens appear in screenshots,
+        screen recordings and the recent-apps view;
+      * no-tapjacking-protection: no filterTouchesWhenObscured / overlay checks;
+      * no-debugger-detection: no debugger or Frida detection.
+    These are static observations: protections implemented in native code, JavaScript bundles
+    (React Native / Flutter) or a commercial RASP may not be visible to MobSF, so confirm dynamically.
+    Rate them according to the app's risk profile (banking/health apps are usually expected to have them).
+  remediation: |
+    Add the controls appropriate to the app's risk (MASVS-RESILIENCE): Play Integrity API with
+    server-side verdict checks, certificate pinning for the app's own back-ends, FLAG_SECURE on screens
+    showing sensitive data, setFilterTouchesWhenObscured(true) on sensitive actions, and debugger /
+    instrumentation detection.
+  reference:
+    - https://mas.owasp.org/MASVS/11-MASVS-RESILIENCE/
+    - https://developer.android.com/google/play/integrity
+    - https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE
+  classification:
+    cwe-id: CWE-693
+    owasp-mobile: M7:2024 Insufficient Binary Protections
+    masvs: MASVS-RESILIENCE-1
+  tags: android,resilience,mobsf
+  platform: android
+
+# One event: the whole report. Every check requires that MobSF's code analysis actually produced
+# results (len(...) > 0); if decompilation failed, "nothing found" would be meaningless.
+# Root / tamper / debugger gaps are also suppressed when a commercial RASP SDK appears in the analysed
+# code paths, because MobSF's rules do not recognise those SDKs (see android-rasp-sdk).
+variables:
+  rasp: '(?i)app/talsec|aheaditec/talsec|no/promon|io/approov|com/zimperium|com/appdome|guardsquare|com/verimatrix|com/jscrambler|com/licel|appsealing|liappagent|com/arxan|digital/ai/'
+
+mobsf:
+  - select: ['$']
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: no-root-detection
+        dsl: ['len(keys(item.code_analysis.findings)) > 0 && !("android_detect_root" in item.code_analysis.findings) && !("android_dexguard_root_detection" in item.code_analysis.findings) && !("android_safetynet" in item.code_analysis.findings) && !regex(rasp, to_json(item.code_analysis))']
+      - type: dsl
+        name: no-tamper-detection
+        dsl: ['len(keys(item.code_analysis.findings)) > 0 && !("android_tamper_detect" in item.code_analysis.findings) && !("android_certificate_tamper" in item.code_analysis.findings) && !("android_package_tamper" in item.code_analysis.findings) && !regex(rasp, to_json(item.code_analysis))']
+      - type: dsl
+        name: no-certificate-pinning
+        dsl: ['len(keys(item.code_analysis.findings)) > 0 && !("android_ssl_pinning" in item.code_analysis.findings) && !regex("(?i)certificate pinning|pin-set|pinning expires", to_json(item.network_security))']
+      - type: dsl
+        name: no-screenshot-protection
+        dsl: ['len(keys(item.code_analysis.findings)) > 0 && !("android_prevent_screenshot" in item.code_analysis.findings)']
+      - type: dsl
+        name: no-tapjacking-protection
+        severity: info
+        dsl: ['len(keys(item.code_analysis.findings)) > 0 && !("android_tapjacking" in item.code_analysis.findings)']
+      - type: dsl
+        name: no-debugger-detection
+        severity: info
+        dsl: ['len(keys(item.code_analysis.findings)) > 0 && !("android_debugger_detect" in item.code_analysis.findings) && !("android_detect_frida" in item.code_analysis.findings) && !("android_debuggable" in item.code_analysis.findings) && !regex(rasp, to_json(item.code_analysis))']

@@ -1,0 +1,44 @@
+id: android-apkid-protections
+
+info:
+  name: Protection Indicators Detected by APKiD
+  author: nicholei
+  severity: info
+  description: |
+    APKiD fingerprints compilers, packers, obfuscators and anti-analysis code in the DEX files. Use it
+    to plan dynamic testing (which checks to bypass) and to judge MASVS-RESILIENCE coverage:
+      * packer: the app is packed / encrypted (static results may be incomplete);
+      * obfuscator: a known obfuscator was used;
+      * anti-debug / anti-vm / anti-root: environment checks present in the code.
+  reference:
+    - https://github.com/rednaga/APKiD
+    - https://mas.owasp.org/MASVS/11-MASVS-RESILIENCE/
+  classification:
+    masvs: MASVS-RESILIENCE-3
+  tags: android,resilience,apkid,inventory,mobsf
+  platform: android
+
+mobsf:
+  - select: ['apkid.*']
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: packer
+        dsl: ['len(item.packer) > 0']
+      - type: dsl
+        name: obfuscator
+        dsl: ['len(item.obfuscator) > 0']
+      - type: dsl
+        name: anti-analysis
+        dsl: ['len(item.anti_debug) > 0 || len(item.anti_vm) > 0 || len(item.anti_root) > 0 || len(item.anti_disassembly) > 0']
+    extractors:
+      - type: dsl
+        name: packer
+        dsl: ['item.packer']
+      - type: dsl
+        name: obfuscator
+        dsl: ['item.obfuscator']
+      - type: dsl
+        name: anti_analysis
+        dsl: ['item.anti_debug', 'item.anti_vm', 'item.anti_root', 'item.anti_disassembly']

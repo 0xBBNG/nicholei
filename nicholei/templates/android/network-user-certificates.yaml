@@ -1,0 +1,30 @@
+id: android-nsc-user-certificates
+
+info:
+  name: Network Security Config Trusts User-Installed CAs
+  author: nicholei
+  severity: high
+  description: |
+    The Network Security Configuration adds user-installed certificates to the trust anchors (base or
+    domain config). Anyone who can install a CA on the device, including a malicious profile or MDM
+    (or a user tricked into installing one), can intercept the app's TLS traffic.
+  remediation: Remove `<certificates src="user"/>` from release configs; keep it, if needed, inside `<debug-overrides>` only.
+  reference:
+    - https://developer.android.com/privacy-and-security/security-config#TrustingAdditionalCas
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0020/
+  classification:
+    cwe-id: CWE-295
+    owasp-mobile: M5:2024 Insecure Communication
+    masvs: MASVS-NETWORK-1
+  tags: android,network,nsc,tls,mobsf
+  platform: android
+
+mobsf:
+  - select: ['network_security.network_findings[*]']
+    matchers:
+      - type: dsl
+        dsl: ['regex("(?i)trust user installed certificates", item.description)']
+    extractors:
+      - type: dsl
+        name: scope
+        dsl: ['item.scope']

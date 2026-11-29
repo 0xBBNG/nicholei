@@ -1,0 +1,74 @@
+id: ios-binary-hardening
+
+info:
+  name: iOS App Binary Missing Hardening
+  author: nicholei
+  severity: medium
+  description: |
+    MobSF's Mach-O analysis of the main executable reports missing protections:
+      * no-pie / no-stack-canary / no-arc: missing ASLR, stack-smashing protection or Automatic
+        Reference Counting, which makes memory-corruption bugs easier to exploit;
+      * not-stripped: debug symbols left in the binary make reverse engineering easier;
+      * rpath-set: LC_RPATH is present (informational: Xcode adds @executable_path/Frameworks to
+        every app, and the signed, read-only bundle prevents dylib hijacking on iOS);
+      * not-encrypted: the binary is not FairPlay-encrypted (expected for a decrypted / ad-hoc test build).
+  remediation: Build with the Xcode defaults (PIE, -fstack-protector-all, ARC), strip symbols in release builds, and avoid unnecessary runpath search paths.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-CODE/MASTG-TEST-0087/
+  classification:
+    cwe-id: CWE-693
+    owasp-mobile: M7:2024 Insufficient Binary Protections
+    masvs: MASVS-CODE-4
+  tags: ios,binary,hardening,mobsf
+  platform: ios
+
+mobsf:
+  - select: ['macho_analysis.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: no-pie
+        dsl: ['key == "pie" && lower(item.severity) in ["high", "warning"]']
+      - type: dsl
+        name: no-stack-canary
+        dsl: ['key == "stack_canary" && lower(item.severity) in ["high", "warning"]']
+      - type: dsl
+        name: no-arc
+        dsl: ['key == "arc" && lower(item.severity) in ["high", "warning"]']
+      - type: dsl
+        name: not-stripped
+        severity: low
+        dsl: ['key == "symbol" && lower(item.severity) in ["high", "warning"]']
+      - type: dsl
+        name: rpath-set
+        severity: info   # MobSF: warning; see description
+        dsl: ['key == "rpath" && lower(item.severity) in ["high", "warning"]']
+      - type: dsl
+        name: not-encrypted
+        severity: info
+        dsl: ['key == "encrypted" && lower(item.severity) in ["high", "warning"]']
+
+# Without MobSF (or alongside it): Nicholei's own Mach-O parser on the main executable. Same matcher
+# names as above, so both sources merge into one finding per issue.
+file:
+  - macho: true
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: no-pie
+        dsl: ['path == ios_executable && macho.filetype == "execute" && !macho.pie']
+      - type: dsl
+        name: no-stack-canary
+        dsl: ['path == ios_executable && !macho.stack_canary']
+      - type: dsl
+        name: no-arc
+        dsl: ['path == ios_executable && !macho.arc']
+      - type: dsl
+        name: rpath-set
+        severity: info   # MobSF: warning; see description
+        dsl: ['path == ios_executable && macho.rpath']
+      - type: dsl
+        name: not-encrypted
+        severity: info
+        dsl: ['path == ios_executable && macho.has_encryption_info && !macho.encrypted']

@@ -1,0 +1,27 @@
+id: privacy-trackers
+
+info:
+  name: Third-Party Trackers Embedded
+  author: nicholei
+  severity: info
+  description: |
+    Analytics, profiling, advertising and crash-reporting SDKs identified by MobSF (Exodus Privacy
+    signatures). Each one receives user/device data, so check that they appear in the privacy policy,
+    respect consent, and receive no personal or health data.
+  remediation: Remove SDKs that are not needed, configure the rest to minimise data collection, and gate them on user consent.
+  reference:
+    - https://reports.exodus-privacy.eu.org/
+    - https://mas.owasp.org/MASVS/12-MASVS-PRIVACY/
+  classification:
+    cwe-id: CWE-359
+    owasp-mobile: M6:2024 Inadequate Privacy Controls
+    masvs: MASVS-PRIVACY-1
+  tags: privacy,trackers,mobsf,android,ios
+  platform: android,ios
+
+mobsf:
+  - select: ['trackers.trackers[*]']
+    extractors:
+      - type: dsl
+        name: tracker
+        dsl: ['item.name + " (" + default(item.categories, "uncategorised") + ")"']

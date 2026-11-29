@@ -1,0 +1,46 @@
+id: android-code-other
+
+info:
+  name: Other MobSF Code Findings
+  author: nicholei
+  severity: medium
+  description: |
+    Catch-all for MobSF code-analysis rules with severity high/warning that no dedicated template maps
+    (e.g. rules added in newer MobSF releases), so nothing MobSF flags is silently dropped.
+  reference:
+    - https://mas.owasp.org/MASVS/
+  classification:
+    masvs: MASVS-CODE-4
+  tags: android,code,mobsf,catch-all
+  platform: android
+
+variables:
+  covered: >-
+    android_insecure_ssl android_webview_ignore_ssl android_aes_ecb android_aws_ecb_default
+    cbc_padding_oracle android_rsa_no_oaep android_weak_ciphers android_weak_iv android_weak_hash
+    android_md5 android_sha1 android_insecure_random android_webview_debug android_webview_external
+    android_webview android_webview_allow_file_from_url android_world_readable android_world_writable
+    android_world_read_write android_read_write_external android_temp_file android_write_app_dir
+    android_sql_raw_query android_logging android_hardcoded android_clipboard_copy
+    android_clipboard_listen android_jackson_deserialize android_hiddenui android_ip_disclosure
+    android_su_detect
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: high
+        severity: high
+        dsl: ['lower(item.metadata.severity) == "high" && !(key in split(covered, " "))']
+      - type: dsl
+        name: warning
+        severity: medium
+        dsl: ['lower(item.metadata.severity) == "warning" && !(key in split(covered, " "))']
+    extractors:
+      - type: dsl
+        name: rule
+        dsl: ['key']
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

@@ -1,0 +1,45 @@
+id: google-api-key-exposed
+
+info:
+  name: Hardcoded Google API Key
+  author: nicholei
+  severity: info
+  description: |
+    A Google API key (AIza...) is embedded in the application package (e.g. res/values/strings.xml,
+    google-services.json, GoogleService-Info.plist or compiled code). Keys shipped inside a mobile
+    app are always extractable; the real risk depends on the restrictions applied to the key, which
+    the chained template `google-api-key-unrestricted` verifies with GapiChecker.
+  remediation: |
+    Treat any key shipped in the app as public. Apply Android/iOS application restrictions
+    (package name + signing certificate SHA-1 / bundle ID) and API restrictions in Google Cloud
+    Console, and keep privileged keys on the backend only.
+  reference:
+    - https://cloud.google.com/docs/authentication/api-keys#securing
+    - https://developers.google.com/maps/api-security-best-practices
+  classification:
+    cwe-id: CWE-798
+    owasp-mobile: M1:2024 Improper Credential Usage
+    masvs: MASVS-STORAGE-1
+  tags: exposure,secret,google,api-key,android,ios
+  platform: android,ios
+
+# Values extracted under `google_api_key` are handed to every template that
+# declares `requires: [google_api_key]` (see cloud/google-api-key-unrestricted.yaml).
+mobsf:
+  - select:
+      - secrets[*]
+      - strings.*[*]
+      - firebase_urls[*]
+    extractors:
+      - type: regex
+        name: google_api_key
+        regex:
+          - 'AIza[0-9A-Za-z_\-]{35}(?![0-9A-Za-z_\-])'
+
+file:
+  - extensions: all
+    extractors:
+      - type: regex
+        name: google_api_key
+        regex:
+          - 'AIza[0-9A-Za-z_\-]{35}(?![0-9A-Za-z_\-])'

@@ -1,0 +1,30 @@
+id: android-app-links-unverified
+
+info:
+  name: Android App Links Not Verified (assetlinks.json Missing)
+  author: nicholei
+  severity: high
+  description: |
+    The app declares https deep links with android:autoVerify, but the host does not serve a valid
+    /.well-known/assetlinks.json. Verification fails, so another app can register the same links and
+    receive them, including OAuth redirects or password-reset tokens.
+  remediation: Publish a valid assetlinks.json (package name + signing certificate SHA-256) on every declared host.
+  reference:
+    - https://developer.android.com/training/app-links/verify-android-applinks
+  classification:
+    cwe-id: CWE-939
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-PLATFORM-1
+  tags: android,manifest,deeplink,mobsf
+  platform: android
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]']
+    matchers:
+      - type: dsl
+        dsl: ['item.rule == "well_known_assetlinks"']
+    extractors:
+      - type: regex
+        name: host
+        regex: ['android:host=([^\]\s"]+)']
+        group: 1

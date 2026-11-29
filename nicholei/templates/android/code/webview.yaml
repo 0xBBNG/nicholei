@@ -1,0 +1,50 @@
+id: android-webview-misconfiguration
+
+info:
+  name: Insecure WebView Configuration
+  author: nicholei
+  severity: medium
+  description: |
+    WebView settings that widen the attack surface for injected or attacker-controlled content:
+      * remote-debugging: setWebContentsDebuggingEnabled(true) lets anyone with USB/ADB access inspect
+        and script the WebView (cookies, tokens, JS bridge);
+      * external-storage-content: pages loaded from external storage, which any app can modify;
+      * javascript-bridge: JavaScript enabled / addJavascriptInterface, which exposes native methods to
+        whatever content the WebView loads;
+      * file-access-from-urls: file access from file:// URLs, which can leak local files.
+  remediation: |
+    Gate setWebContentsDebuggingEnabled on BuildConfig.DEBUG, load content only from trusted https
+    origins, disable file access (setAllowFileAccess(false), setAllowFileAccessFromFileURLs(false)),
+    and expose JavaScript interfaces only to trusted pages.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0031/
+    - https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges
+  classification:
+    cwe-id: CWE-749
+    owasp-mobile: M4:2024 Insufficient Input/Output Validation
+    masvs: MASVS-PLATFORM-2
+  tags: android,code,webview,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: remote-debugging
+        severity: high
+        dsl: ['key == "android_webview_debug"']
+      - type: dsl
+        name: external-storage-content
+        severity: high
+        dsl: ['key == "android_webview_external"']
+      - type: dsl
+        name: javascript-bridge
+        dsl: ['key == "android_webview"']
+      - type: dsl
+        name: file-access-from-urls
+        dsl: ['key == "android_webview_allow_file_from_url"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

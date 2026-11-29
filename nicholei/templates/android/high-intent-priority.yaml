@@ -1,0 +1,24 @@
+id: android-high-intent-priority
+
+info:
+  name: High Intent-Filter Priority
+  author: nicholei
+  severity: medium
+  description: |
+    An intent-filter sets a very high android:priority, so this app is preferred over others for the
+    matching broadcast or action, a pattern used to intercept SMS or other system intents.
+  remediation: Drop the priority attribute unless the app genuinely needs to pre-empt other receivers.
+  reference:
+    - https://developer.android.com/guide/topics/manifest/intent-filter-element#priority
+  classification:
+    cwe-id: CWE-927
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-PLATFORM-1
+  tags: android,manifest,ipc,mobsf
+  platform: android
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]']
+    matchers:
+      - type: dsl
+        dsl: ['item.rule in ["high_intent_priority_found", "high_action_priority_found"]']

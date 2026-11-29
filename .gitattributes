@@ -1,0 +1,5 @@
+# Keep LF everywhere (the tool mostly runs in Linux / Exegol containers)
+* text=auto eol=lf
+*.apk binary
+*.ipa binary
+*.png binary

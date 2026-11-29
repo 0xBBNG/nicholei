@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+
+# Local configuration can hold MobSF API keys, proxy settings or tool paths
+/nicholei.yaml
+/config.yaml
+
+# Never commit client material: app binaries, scan results, evidence, MobSF reports
+*.apk
+*.aab
+*.xapk
+*.apks
+*.ipa
+/findings*.json
+/report*.md
+/evidence/
+/reports/
+/raw/
+/mobsf_report*.json
+.nicholei/

@@ -1,0 +1,28 @@
+id: exposed-email-addresses
+
+info:
+  name: Email Addresses in the App
+  author: nicholei
+  severity: info
+  description: Email addresses found in the code and resources. They help with reconnaissance (developers, internal domains, support accounts) and occasionally reveal test accounts.
+  reference:
+    - https://mas.owasp.org/MASVS/
+  classification:
+    cwe-id: CWE-200
+    masvs: MASVS-CODE-4
+  tags: recon,email,mobsf,android,ios
+  platform: android,ios
+
+variables:
+  # Minified JS / binaries produce look-alikes such as "h@bnv0zf.gihfc" or "8@dv.kb"; only accept a
+  # real country-code TLD or a common generic one.
+  tld: '(?:ac|ad|ae|af|ag|ai|al|am|ao|aq|ar|as|at|au|aw|ax|az|ba|bb|bd|be|bf|bg|bh|bi|bj|bm|bn|bo|br|bs|bt|bw|by|bz|ca|cc|cd|cf|cg|ch|ci|ck|cl|cm|cn|co|cr|cu|cv|cw|cx|cy|cz|de|dj|dk|dm|do|dz|ec|ee|eg|er|es|et|eu|fi|fj|fk|fm|fo|fr|ga|gd|ge|gf|gg|gh|gi|gl|gm|gn|gp|gq|gr|gs|gt|gu|gw|gy|hk|hm|hn|hr|ht|hu|id|ie|il|im|in|io|iq|ir|is|it|je|jm|jo|jp|ke|kg|kh|ki|km|kn|kp|kr|kw|ky|kz|la|lb|lc|li|lk|lr|ls|lt|lu|lv|ly|ma|mc|md|me|mg|mh|mk|ml|mm|mn|mo|mp|mq|mr|ms|mt|mu|mv|mw|mx|my|mz|na|nc|ne|nf|ng|ni|nl|no|np|nr|nu|nz|om|pa|pe|pf|pg|ph|pk|pl|pm|pn|pr|ps|pt|pw|py|qa|re|ro|rs|ru|rw|sa|sb|sc|sd|se|sg|sh|si|sk|sl|sm|sn|so|sr|ss|st|su|sv|sx|sy|sz|tc|td|tf|tg|th|tj|tk|tl|tm|tn|to|tr|tt|tv|tw|tz|ua|ug|uk|us|uy|uz|va|vc|ve|vg|vi|vn|vu|wf|ws|ye|yt|za|zm|zw|com|org|net|edu|gov|mil|int|info|biz|name|pro|mobi|asia|app|dev|page|cloud|online|site|tech|store|shop|xyz|top|club|live|life|world|news|email|digital|solutions|services|agency|company|group|global|health|care|bank|finance|insurance|media|studio|design|systems|network|software|academy|center|travel|museum|aero|coop|jobs|tel)'
+
+mobsf:
+  - select: ['emails[*]']
+    extractors:
+      - type: dsl
+        name: email
+        # local part without leading/trailing dot, domain labels of 2+ characters, example.* placeholders
+        # dropped, and a plausible TLD
+        dsl: ['regex_all("(?<![A-Za-z0-9._%+-])([A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?!(?:[A-Za-z0-9-]+\\.)*example\\.(?:com|org|net)\\b)(?:[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9]\\.)+" + tld + ")(?![A-Za-z0-9-]|\\.[A-Za-z0-9])", to_json(item), 1)']

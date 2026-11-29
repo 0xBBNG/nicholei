@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nicholei"
+version = "0.1.0"
+description = "Template-driven mobile application vulnerability scanner - nuclei for mobile pentesting"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = [
+    "PyYAML>=5.4",
+    "requests>=2.25",
+]
+keywords = ["security", "pentest", "mobile", "android", "ios", "mobsf", "nuclei"]
+
+[project.scripts]
+nicholei = "nicholei.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nicholei*"]
+
+[tool.setuptools.package-data]
+nicholei = ["templates/**/*.yaml", "workflows/*.yaml", "tools/*.yaml"]

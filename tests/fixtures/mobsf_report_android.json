@@ -1,0 +1,90 @@
+{
+  "version": "v4.3.0",
+  "title": "Static Analysis",
+  "file_name": "demo-app.apk",
+  "app_name": "Nicholei Demo",
+  "app_type": "apk",
+  "size": "12.4MB",
+  "md5": "0123456789abcdef0123456789abcdef",
+  "sha1": "0123456789abcdef0123456789abcdef01234567",
+  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "package_name": "com.nicholei.demo",
+  "main_activity": "com.nicholei.demo.MainActivity",
+  "target_sdk": "33",
+  "max_sdk": "",
+  "min_sdk": "21",
+  "version_name": "1.4.2",
+  "version_code": "142",
+  "manifest_analysis": {
+    "manifest_findings": [
+      {
+        "rule": "vulnerable_os_version",
+        "title": "<strong>App can be installed on a vulnerable unpatched Android version</strong><br>Android 5.0-5.0.2, [minSdk=21]",
+        "severity": "high",
+        "description": "This application can be installed on an older version of android that has multiple unfixed vulnerabilities. These devices won't receive reasonable security updates from Google. Support an Android version => 10, API 29 to receive reasonable security updates.",
+        "name": "App can be installed on a vulnerable unpatched Android version 5.0-5.0.2, [minSdk=21]",
+        "component": ["5.0-5.0.2", "21"]
+      },
+      {
+        "rule": "app_allowbackup",
+        "title": "<strong>Application Data can be Backed up</strong><br>[android:allowBackup=true]",
+        "severity": "warning",
+        "description": "This flag allows anyone to backup your application data via adb.",
+        "name": "Application Data can be Backed up [android:allowBackup=true]",
+        "component": []
+      },
+      {
+        "rule": "explicitly_exported",
+        "title": "<strong>Activity (com.nicholei.demo.DeepLinkActivity) is not Protected.</strong><br>[android:exported=true]",
+        "severity": "warning",
+        "description": "An Activity is found to be shared with other apps on the device.",
+        "name": "Activity (com.nicholei.demo.DeepLinkActivity) is not Protected. [android:exported=true]",
+        "component": ["com.nicholei.demo.DeepLinkActivity"]
+      }
+    ],
+    "manifest_summary": {"high": 1, "warning": 2, "info": 0, "suppressed": 0}
+  },
+  "network_security": {
+    "network_findings": [
+      {"scope": ["*"], "description": "Base config is configured to disallow clear text traffic to all domains.", "severity": "secure"}
+    ],
+    "network_summary": {"high": 0, "warning": 0, "info": 0, "secure": 1}
+  },
+  "certificate_analysis": {
+    "certificate_info": "Binary is signed\nv1 signature: True\nv2 signature: True",
+    "certificate_findings": [["warning", "Application is signed with v1 signature scheme...", "Application vulnerable to Janus Vulnerability"]],
+    "certificate_summary": {"high": 0, "warning": 1, "info": 0}
+  },
+  "permissions": {
+    "android.permission.INTERNET": {"status": "normal", "info": "full Internet access", "description": "Allows an application to create network sockets."}
+  },
+  "code_analysis": {
+    "findings": {
+      "android_logging": {
+        "files": {"com/nicholei/demo/Api.java": "12,40"},
+        "metadata": {"cvss": 7.5, "cwe": "CWE-532: Insertion of Sensitive Information into Log File", "owasp-mobile": "M9: Reverse Engineering", "masvs": "MSTG-STORAGE-3", "description": "The App logs information. Sensitive information should never be logged.", "severity": "info"}
+      }
+    },
+    "summary": {"high": 0, "warning": 0, "info": 1, "secure": 0, "suppressed": 0}
+  },
+  "urls": [
+    {"urls": ["https://api.nicholei-demo.example/v1"], "path": "com/nicholei/demo/Api.java"}
+  ],
+  "domains": {"api.nicholei-demo.example": {"bad": "no", "geolocation": {}}},
+  "emails": [],
+  "firebase_urls": [],
+  "strings": {
+    "strings_apk_res": [
+      "\"app_name\" : \"Nicholei Demo\"",
+      "\"google_api_key\" : \"@@FAKE_GOOGLE_KEY_1@@\""
+    ],
+    "strings_so": [],
+    "strings_code": []
+  },
+  "secrets": [
+    "\"google_api_key\" : \"@@FAKE_GOOGLE_KEY_1@@\"",
+    "\"google_crash_reporting_api_key\" : \"@@FAKE_GOOGLE_KEY_1@@\""
+  ],
+  "trackers": {"detected_trackers": 0, "total_trackers": 432, "trackers": []},
+  "appsec": {"high": [], "warning": [], "info": [], "secure": [], "hotspot": [], "security_score": 52}
+}

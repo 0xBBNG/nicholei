@@ -1,0 +1,25 @@
+id: android-content-provider-permissions
+
+info:
+  name: Improper Content Provider Permissions
+  author: nicholei
+  severity: medium
+  description: |
+    A content provider grants broad access (e.g. grantUriPermissions on all paths, or a path-permission
+    that does not protect the data), so other apps may be able to read or modify its data.
+  remediation: Restrict the provider with signature-level read/write permissions and narrow grant-uri-permission paths.
+  reference:
+    - https://developer.android.com/privacy-and-security/security-tips#content-providers
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0029/
+  classification:
+    cwe-id: CWE-732
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-PLATFORM-1
+  tags: android,manifest,ipc,provider,mobsf
+  platform: android
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]']
+    matchers:
+      - type: dsl
+        dsl: ['item.rule == "improper_provider_permission"']

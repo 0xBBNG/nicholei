@@ -1,0 +1,43 @@
+id: ios-outdated-min-os
+
+info:
+  name: App Supports Unpatched iOS Versions
+  author: nicholei
+  severity: medium
+  description: |
+    The minimum deployment target (MinimumOSVersion) lets the app run on iOS releases that no longer
+    receive security updates, with publicly known kernel / WebKit vulnerabilities, regardless of how
+    securely the app itself is coded.
+  remediation: Raise the deployment target to a supported iOS version, or enforce a minimum OS version server-side for sensitive flows.
+  reference:
+    - https://support.apple.com/en-us/100100
+  classification:
+    cwe-id: CWE-1104
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-CODE-1
+  tags: ios,min-os,mobsf
+  platform: ios
+
+variables:
+  min_ios_major: 16   # override with: -var min_ios_major=17
+
+mobsf:
+  - select: ['$']
+    matchers:
+      - type: dsl
+        dsl: ['to_number(split(str(item.min_os_version), ".")[0]) != null && to_number(split(str(item.min_os_version), ".")[0]) < to_number(min_ios_major)']
+    extractors:
+      - type: dsl
+        name: min_os_version
+        dsl: ['item.min_os_version']
+
+# Without MobSF: MinimumOSVersion from the main app's Info.plist.
+file:
+  - extensions: [plist]
+    matchers:
+      - type: dsl
+        dsl: ['path == ios_info_plist && to_number(split(default(regex_find("<key>MinimumOSVersion</key>\s*<string>([0-9.]+)</string>", content, 1), ""), ".")[0]) < to_number(min_ios_major)']
+    extractors:
+      - type: dsl
+        name: min_os_version
+        dsl: ['regex_find("<key>MinimumOSVersion</key>\s*<string>([0-9.]+)</string>", content, 1)']

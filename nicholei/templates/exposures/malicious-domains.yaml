@@ -1,0 +1,39 @@
+id: suspicious-domains
+
+info:
+  name: Malicious or Sanctioned-Country Domains Contacted
+  author: nicholei
+  severity: high
+  description: |
+    MobSF's domain intelligence flagged domains referenced by the app:
+      * malicious: listed as malware / phishing infrastructure by MobSF's threat feeds;
+      * sanctioned-country: hosted in an OFAC-sanctioned country (compliance concern).
+  remediation: Identify the code (often a third-party SDK) that references the domain and remove it; investigate a possible supply-chain compromise.
+  reference:
+    - https://mobsf.github.io/docs/
+  classification:
+    cwe-id: CWE-506
+    owasp-mobile: M2:2024 Inadequate Supply Chain Security
+    masvs: MASVS-CODE-3
+  tags: domains,malware,supply-chain,mobsf,android,ios
+  platform: android,ios
+
+mobsf:
+  - select: ['domains.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: malicious
+        severity: high
+        dsl: ['lower(str(item.bad)) == "yes"']
+      - type: dsl
+        name: sanctioned-country
+        severity: info
+        dsl: ['item.ofac == true']
+    extractors:
+      - type: dsl
+        name: domain
+        dsl: ['key']
+      - type: dsl
+        name: country
+        dsl: ['item.geolocation.country_long']

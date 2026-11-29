@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nicholei Demo</string>
+    <string name="google_api_key">@@FAKE_GOOGLE_KEY_1@@</string>
+    <string name="firebase_database_url">https://nicholei-demo-default-rtdb.firebaseio.com</string>
+</resources>

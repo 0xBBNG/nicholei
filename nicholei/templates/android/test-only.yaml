@@ -1,0 +1,24 @@
+id: android-test-only
+
+info:
+  name: Application Is a Test-Only Build
+  author: nicholei
+  severity: high
+  description: |
+    The manifest sets android:testOnly="true". Test-only builds can be installed and inspected with
+    debugging aids, and they should never reach users or production back-ends.
+  remediation: Build release artifacts from a release build type, which removes android:testOnly.
+  reference:
+    - https://developer.android.com/guide/topics/manifest/application-element#testOnly
+  classification:
+    cwe-id: CWE-489
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-RESILIENCE-4
+  tags: android,manifest,mobsf
+  platform: android
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]', 'manifest_analysis[*]']
+    matchers:
+      - type: dsl
+        dsl: ['item.rule == "app_in_test_mode" || regex("(?i)application is in test mode", item.title)']

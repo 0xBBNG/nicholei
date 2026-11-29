@@ -1,0 +1,36 @@
+id: android-deep-links
+
+info:
+  name: Deep Link Inventory (Browsable Activities)
+  author: nicholei
+  severity: info
+  description: |
+    Activities reachable from a browser or other apps through URL schemes and hosts. Every entry point
+    is attacker-controllable input, so test each one dynamically for authentication bypass, open
+    redirects, WebView loading of arbitrary URLs and parameter injection. Custom schemes can also be
+    claimed by any other installed app.
+  remediation: Validate all deep-link parameters, prefer verified https App Links over custom schemes, and require authentication before sensitive actions.
+  reference:
+    - https://developer.android.com/training/app-links
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0028/
+  classification:
+    cwe-id: CWE-939
+    masvs: MASVS-PLATFORM-1
+  tags: android,deeplink,inventory,mobsf
+  platform: android
+
+mobsf:
+  - select: ['browsable_activities.*']
+    matchers:
+      - type: dsl
+        dsl: ['len(item.schemes) > 0']
+    extractors:
+      - type: dsl
+        name: activity
+        dsl: ['key']
+      - type: dsl
+        name: scheme
+        dsl: ['item.schemes']
+      - type: dsl
+        name: deeplink_host
+        dsl: ['item.hosts']

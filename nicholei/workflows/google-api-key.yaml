@@ -1,0 +1,14 @@
+id: google-api-key-workflow
+
+info:
+  name: Google API key exposure -> GapiChecker validation
+  author: nicholei
+  description: |
+    Explicit nuclei-style workflow. GapiChecker only runs when the exposure template matched, once
+    for every distinct key it extracted. (By default nicholei chains these templates on its own
+    through `requires:`, so this workflow is only needed for a scan limited to this chain.)
+
+workflows:
+  - template: exposures/google-api-key-exposed.yaml
+    subtemplates:
+      - template: cloud/google-api-key-unrestricted.yaml

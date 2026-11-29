@@ -1,0 +1,38 @@
+id: ios-file-sharing
+
+info:
+  name: App Documents Exposed Through File Sharing
+  author: nicholei
+  severity: medium
+  description: |
+    Info.plist exposes the app's Documents directory:
+      * file-sharing: UIFileSharingEnabled shows it in Finder / iTunes on any computer the device is
+        connected to;
+      * open-in-place: LSSupportsOpeningDocumentsInPlace shows it in the Files app.
+    Anything the app writes there (exports, caches, databases, downloaded documents) can be copied off
+    the device without a jailbreak. Check dynamically what the app stores in Documents.
+  remediation: Disable both keys unless users must manage files, and keep sensitive data in Library/Application Support with Data Protection (NSFileProtectionComplete).
+  reference:
+    - https://developer.apple.com/documentation/bundleresources/information_property_list/uifilesharingenabled
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-STORAGE/MASTG-TEST-0052/
+  classification:
+    cwe-id: CWE-538
+    owasp-mobile: M9:2024 Insecure Data Storage
+    masvs: MASVS-STORAGE-2
+  tags: ios,storage,plist,mobsf
+  platform: ios
+
+mobsf:
+  - select: ['ats_analysis.ats_findings[*]', 'ats_analysis[*]']
+    matchers-condition: or
+    matchers:
+      - {type: dsl, name: file-sharing, dsl: ['regex("(?i)File Sharing is enabled", default(item.issue, ""))']}
+      - {type: dsl, name: open-in-place, dsl: ['regex("(?i)documents in place is enabled", default(item.issue, ""))']}
+
+file:
+  - extensions: [plist]
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - {type: dsl, name: file-sharing, dsl: ['path == ios_info_plist && regex("<key>UIFileSharingEnabled</key>\\s*<true\\s*/>", content)']}
+      - {type: dsl, name: open-in-place, dsl: ['path == ios_info_plist && regex("<key>LSSupportsOpeningDocumentsInPlace</key>\\s*<true\\s*/>", content)']}

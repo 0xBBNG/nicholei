@@ -1,0 +1,35 @@
+id: ios-permissions
+
+info:
+  name: Privacy-Sensitive Permissions Declared
+  author: nicholei
+  severity: info
+  description: Usage-description keys in Info.plist (camera, location, contacts, health, photos...). Each one must map to a real feature, and its purpose string must be accurate.
+  remediation: Remove unused usage descriptions and request each permission only when the feature needs it.
+  reference:
+    - https://developer.apple.com/documentation/uikit/protecting-the-user-s-privacy
+    - https://mas.owasp.org/MASVS/12-MASVS-PRIVACY/
+  classification:
+    cwe-id: CWE-250
+    owasp-mobile: M6:2024 Inadequate Privacy Controls
+    masvs: MASVS-PRIVACY-1
+  tags: ios,permissions,privacy,mobsf
+  platform: ios
+
+mobsf:
+  - select: ['permissions.*']
+    extractors:
+      - type: dsl
+        name: permission
+        dsl: ['key']
+
+# Without MobSF: *UsageDescription keys in the main app's Info.plist.
+file:
+  - extensions: [plist]
+    matchers:
+      - type: dsl
+        dsl: ['path == ios_info_plist && regex("UsageDescription</key>", content)']
+    extractors:
+      - type: dsl
+        name: permission
+        dsl: ['regex_all("<key>(NS[A-Za-z]+UsageDescription)</key>", content, 1)']

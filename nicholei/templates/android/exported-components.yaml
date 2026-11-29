@@ -1,0 +1,50 @@
+id: android-exported-components
+
+info:
+  name: Exported Components Accessible to Other Apps
+  author: nicholei
+  severity: medium
+  description: |
+    Activities, services, broadcast receivers or content providers are exported (explicitly, or
+    implicitly through an intent-filter) without a permission, or with a permission whose protection
+    level (normal / dangerous / undefined) lets any installed app obtain it. Malicious apps on the
+    device can invoke them directly.
+  impact: |
+    Depending on the component: bypassing authentication screens, triggering privileged actions,
+    injecting data through intents, or reading/writing provider data (intent spoofing, CWE-926).
+  remediation: |
+    Set android:exported="false" for every component that is not meant for other apps. For the rest,
+    require a custom permission with android:protectionLevel="signature", and validate every input
+    received through intents.
+  reference:
+    - https://developer.android.com/privacy-and-security/risks/android-exported
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0029/
+  classification:
+    cwe-id: CWE-926
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-PLATFORM-1
+  tags: android,manifest,ipc,exported,mobsf
+  platform: android
+
+variables:
+  unprotected_rules: explicitly_exported exported_intent_filter_exists exported_provider exported_provider_2
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: unprotected
+        severity: medium
+        dsl: ['item.rule in split(unprotected_rules, " ")']
+      - type: dsl
+        name: weak-permission
+        severity: low
+        # protected, but by a permission any app can be granted (normal / dangerous / not defined)
+        dsl:
+          - 'starts_with(item.rule, "exported_") && lower(item.severity) == "warning" && !(item.rule in split(unprotected_rules, " "))'
+    extractors:
+      - type: regex
+        name: component
+        regex: ['\(([A-Za-z0-9_$.]+\.[A-Za-z0-9_$]+)\)']
+        group: 1

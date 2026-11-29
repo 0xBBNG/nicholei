@@ -1,0 +1,42 @@
+id: android-manifest-other
+
+info:
+  name: Other MobSF Manifest Findings
+  author: nicholei
+  severity: medium
+  description: |
+    Catch-all for MobSF manifest findings with severity high/warning that no dedicated template covers
+    (e.g. rules added in newer MobSF releases), so nothing MobSF flags is silently dropped. Review
+    each one and, if it recurs, give it a dedicated template.
+  reference:
+    - https://mas.owasp.org/MASVS/
+  classification:
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-PLATFORM-1
+  tags: android,manifest,mobsf,catch-all
+  platform: android
+
+variables:
+  # rule ids handled by dedicated templates
+  covered: >-
+    vulnerable_os_version vulnerable_os_version2 app_is_debuggable app_allowbackup allowbackup_not_set
+    clear_text_traffic app_in_test_mode task_affinity_set non_standard_launchmode task_hijacking
+    task_hijacking2 well_known_assetlinks improper_provider_permission dialer_code_found
+    sms_receiver_port_found high_intent_priority_found high_action_priority_found
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: high
+        severity: high
+        dsl: ['lower(item.severity) == "high" && !starts_with(item.rule, "exported_") && !(item.rule in split(covered, " "))']
+      - type: dsl
+        name: warning
+        severity: medium
+        dsl: ['lower(item.severity) == "warning" && !starts_with(item.rule, "exported_") && item.rule != "explicitly_exported" && !(item.rule in split(covered, " "))']
+    extractors:
+      - type: dsl
+        name: rule
+        dsl: ['item.rule']

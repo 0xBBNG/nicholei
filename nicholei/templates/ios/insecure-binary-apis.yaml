@@ -1,0 +1,54 @@
+id: ios-insecure-binary-apis
+
+info:
+  name: Insecure APIs Used by the iOS Binary
+  author: nicholei
+  severity: medium
+  description: |
+    Symbols imported by the app binary (MobSF binary analysis):
+      * banned-c-functions: strcpy, strcat, sprintf, gets, memcpy... (buffer-overflow prone);
+      * weak-crypto: DES/3DES/RC4/ECB CommonCrypto calls;
+      * weak-hash: CC_MD5 / CC_SHA1;
+      * insecure-random: rand/random/srand instead of SecRandomCopyBytes;
+      * logging: NSLog (check that no sensitive data is logged);
+      * malloc: manual memory management (informational).
+  remediation: Replace banned functions with bounded variants, use CryptoKit / AES-GCM, SHA-256+, SecRandomCopyBytes, and os_log with private redaction.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-CODE/MASTG-TEST-0087/
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-CRYPTO/MASTG-TEST-0061/
+  classification:
+    cwe-id: CWE-676
+    owasp-mobile: M7:2024 Insufficient Binary Protections
+    masvs: MASVS-CODE-4
+  tags: ios,binary,crypto,api,mobsf
+  platform: ios
+
+# MobSF keys binary findings by their description, e.g. "Binary makes use of insecure API(s)".
+mobsf:
+  - select: ['binary_analysis.findings.*', 'binary_analysis.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: banned-c-functions
+        dsl: ['item.detailed_desc != null && regex("(?i)insecure API", key)']
+      - type: dsl
+        name: weak-crypto
+        dsl: ['item.detailed_desc != null && regex("(?i)weak Crypto", key)']
+      - type: dsl
+        name: weak-hash
+        dsl: ['item.detailed_desc != null && regex("(?i)weak Hashing", key)']
+      - type: dsl
+        name: insecure-random
+        dsl: ['item.detailed_desc != null && regex("(?i)insecure Random", key)']
+      - type: dsl
+        name: logging
+        severity: info
+        dsl: ['item.detailed_desc != null && regex("(?i)Logging function", key)']
+      - type: dsl
+        name: malloc
+        severity: info
+        dsl: ['item.detailed_desc != null && regex("(?i)malloc", key)']
+    extractors:
+      - type: dsl
+        name: symbols
+        dsl: ['regex_all("_[A-Za-z][A-Za-z0-9_]+", item.detailed_desc)']

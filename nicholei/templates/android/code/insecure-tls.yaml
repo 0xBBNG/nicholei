@@ -1,0 +1,37 @@
+id: android-insecure-tls-validation
+
+info:
+  name: Insecure TLS Certificate Validation
+  author: nicholei
+  severity: high
+  description: |
+    The code accepts any TLS certificate or hostname: a TrustManager that trusts all certificates, an
+    allow-all HostnameVerifier, or a WebView that proceeds on SSL errors (onReceivedSslError ->
+    handler.proceed()). Any attacker on the network path can intercept and modify the traffic.
+  remediation: |
+    Remove custom trust-all TrustManagers/HostnameVerifiers and never call SslErrorHandler.proceed();
+    rely on the platform's default validation (plus pinning for sensitive back-ends).
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0021/
+    - https://developer.android.com/privacy-and-security/risks/unsafe-trustmanager
+  classification:
+    cwe-id: CWE-295
+    owasp-mobile: M5:2024 Insecure Communication
+    masvs: MASVS-NETWORK-1
+  tags: android,code,tls,network,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: trust-all-certificates
+        dsl: ['key == "android_insecure_ssl"']
+      - type: dsl
+        name: webview-ignores-ssl-errors
+        dsl: ['key == "android_webview_ignore_ssl"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

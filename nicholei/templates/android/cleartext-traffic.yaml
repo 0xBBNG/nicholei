@@ -1,0 +1,40 @@
+id: android-cleartext-traffic
+
+info:
+  name: Clear Text Traffic Is Enabled
+  author: nicholei
+  severity: high
+  description: |
+    The app allows unencrypted HTTP traffic (android:usesCleartextTraffic="true" or a permissive
+    network security config). An attacker on the same network can read or modify that traffic.
+  remediation: |
+    Set android:usesCleartextTraffic="false" and use a network security config that sets
+    cleartextTrafficPermitted="false"; serve every endpoint over HTTPS.
+  reference:
+    - https://developer.android.com/privacy-and-security/security-config
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0019/
+  classification:
+    cwe-id: CWE-319
+    owasp-mobile: M5:2024 Insecure Communication
+    masvs: MASVS-NETWORK-1
+  tags: android,manifest,network,cleartext,mobsf
+  platform: android
+
+mobsf:
+  - select:
+      - manifest_analysis.manifest_findings[*]
+      - manifest_analysis[*]
+    matchers:
+      - type: dsl
+        name: manifest
+        dsl:
+          - 'item.rule == "clear_text_traffic" || regex("(?i)clear ?text traffic is enabled", item.title)'
+
+  - select:
+      - network_security.network_findings[*]
+    matchers:
+      - type: dsl
+        name: network-security-config
+        severity: high
+        dsl:
+          - 'lower(item.severity) == "high" && regex("(?i)clear ?text", item.description)'

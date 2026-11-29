@@ -1,0 +1,48 @@
+id: android-code-issues
+
+info:
+  name: Risky Code Patterns
+  author: nicholei
+  severity: medium
+  description: |
+    Other MobSF code-analysis rules worth reviewing:
+      * unsafe-deserialization: Jackson polymorphic deserialization of untrusted data can lead to code execution;
+      * hidden-ui-elements: views hidden programmatically may still hold data that leaks (screenshots, accessibility);
+      * ip-address-disclosure: hardcoded IP addresses (internal infrastructure, test back-ends);
+      * requests-root: code invokes `su`. Root-detection libraries (RootBeer, JailMonkey, RASP SDKs) do
+        this to probe for root, so this is informational unless app code really runs commands as root.
+  remediation: |
+    Disable default typing / polymorphic deserialization in Jackson, clear sensitive data from hidden
+    views, move endpoint addresses to configuration, and remove any `su` invocations from release builds.
+  reference:
+    - https://mas.owasp.org/MASVS/
+  classification:
+    owasp-mobile: M4:2024 Insufficient Input/Output Validation
+    masvs: MASVS-CODE-4
+  tags: android,code,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: unsafe-deserialization
+        severity: high
+        dsl: ['key == "android_jackson_deserialize"']
+      - type: dsl
+        name: hidden-ui-elements
+        severity: low
+        dsl: ['key == "android_hiddenui"']
+      - type: dsl
+        name: ip-address-disclosure
+        severity: low
+        dsl: ['key == "android_ip_disclosure"']
+      - type: dsl
+        name: requests-root
+        severity: info
+        dsl: ['key == "android_su_detect"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

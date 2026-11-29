@@ -1,0 +1,41 @@
+id: firebase-misconfiguration
+
+info:
+  name: Firebase Misconfiguration (MobSF Live Checks)
+  author: nicholei
+  severity: high
+  description: |
+    During the scan, MobSF queried the app's Firebase project:
+      * open-database: the Realtime Database answers unauthenticated reads;
+      * remote-config-enabled: Remote Config can be fetched with the app's API key, so anyone can read
+        every config parameter (feature flags, endpoints, sometimes secrets).
+    firebase-database-readable re-checks open databases with nicholei's own request when MobSF did not.
+  remediation: |
+    Lock the Realtime Database rules to authenticated, per-user access, keep secrets out of Remote
+    Config, and enable Firebase App Check.
+  reference:
+    - https://firebase.google.com/docs/database/security
+    - https://firebase.google.com/docs/remote-config
+  classification:
+    cwe-id: CWE-284
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-NETWORK-1
+  tags: cloud,firebase,mobsf,android,ios
+  platform: android,ios
+
+mobsf:
+  - select: ['firebase_urls[*]']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: open-database
+        severity: high
+        dsl: ['regex("(?i)open firebase database", item.title)']
+      - type: dsl
+        name: remote-config-enabled
+        severity: medium
+        dsl: ['regex("(?i)remote config enabled", item.title)']
+    extractors:
+      - type: regex
+        name: firebase_endpoint
+        regex: ['https://[A-Za-z0-9.-]+\.(?:firebaseio\.com|firebasedatabase\.app|googleapis\.com)[^\s"'',]*']

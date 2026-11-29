@@ -1,0 +1,35 @@
+id: android-clipboard-usage
+
+info:
+  name: Clipboard Usage
+  author: nicholei
+  severity: info
+  description: |
+    The app copies data to, or listens to, the clipboard. Clipboard contents are shared with other apps
+    (and with the keyboard). Make sure no OTPs, passwords, tokens or personal data are copied, and that
+    sensitive fields disable copy/paste.
+  remediation: Avoid copying sensitive data; mark sensitive clips with ClipDescription.EXTRA_IS_SENSITIVE (Android 13+).
+  reference:
+    - https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0005/
+  classification:
+    cwe-id: CWE-200
+    owasp-mobile: M6:2024 Inadequate Privacy Controls
+    masvs: MASVS-PLATFORM-3
+  tags: android,code,clipboard,privacy,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: copies-to-clipboard
+        dsl: ['key == "android_clipboard_copy"']
+      - type: dsl
+        name: listens-to-clipboard
+        dsl: ['key == "android_clipboard_listen"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

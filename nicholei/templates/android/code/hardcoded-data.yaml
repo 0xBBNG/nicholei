@@ -1,0 +1,29 @@
+id: android-hardcoded-sensitive-data
+
+info:
+  name: Hardcoded Sensitive Data in Code
+  author: nicholei
+  severity: medium
+  description: |
+    MobSF found code that looks like it embeds credentials, keys, passwords or tokens. Anything compiled
+    into the app can be extracted by decompiling it. Review each file and confirm what the value is
+    (see also the secrets-* templates, which extract the actual values).
+  remediation: Remove secrets from the client. Fetch per-user, short-lived credentials from the back-end after authentication.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0001/
+  classification:
+    cwe-id: CWE-798
+    owasp-mobile: M1:2024 Improper Credential Usage
+    masvs: MASVS-STORAGE-1
+  tags: android,code,secret,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers:
+      - type: dsl
+        dsl: ['key == "android_hardcoded"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

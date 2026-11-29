@@ -1,0 +1,35 @@
+id: ios-debuggable-build
+
+info:
+  name: Build Signed With get-task-allow (Debuggable)
+  author: nicholei
+  severity: medium
+  description: |
+    The app is signed with the get-task-allow entitlement (development or ad-hoc signing), so debuggers
+    and instrumentation can attach to it without a jailbreak, and its process memory can be inspected
+    or modified. This is expected for test builds handed to testers: report it when the build under
+    test is the one shipped to users, or when production back-ends accept it.
+  remediation: Ship App Store / enterprise builds signed with a distribution profile (get-task-allow = false).
+  reference:
+    - https://developer.apple.com/documentation/bundleresources/entitlements/com_apple_security_get-task-allow
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-RESILIENCE/MASTG-TEST-0084/
+  classification:
+    cwe-id: CWE-489
+    owasp-mobile: M7:2024 Insufficient Binary Protections
+    masvs: MASVS-RESILIENCE-4
+  tags: ios,resilience,entitlements,debug
+  platform: ios
+
+file:
+  # provisioning profile / entitlements files shipped in the bundle
+  - extensions: [mobileprovision, entitlements, xcent]
+    matchers:
+      - type: dsl
+        name: get-task-allow
+        dsl: ['regex("<key>get-task-allow</key>\\s*<true\\s*/>", content)']
+  # entitlements embedded in the executable's code signature
+  - macho: true
+    matchers:
+      - type: dsl
+        name: get-task-allow
+        dsl: ['path == ios_executable && macho.get_task_allow']

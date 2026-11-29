@@ -1,0 +1,47 @@
+id: android-insecure-data-storage
+
+info:
+  name: Insecure Local Data Storage
+  author: nicholei
+  severity: medium
+  description: |
+    The app stores data where other apps can reach it, or in places that are easy to forget:
+      * world-accessible: files or SharedPreferences created MODE_WORLD_READABLE / WRITEABLE;
+      * external-storage: reads/writes external (shared) storage, which other apps can access;
+      * temp-files: creates temporary files that may keep sensitive data;
+      * app-directory: writes to the app directory (fine if the data is encrypted, listed for review).
+  remediation: |
+    Keep sensitive data in internal storage, encrypted (Jetpack Security / EncryptedFile with
+    Keystore-backed keys), never world-accessible, and avoid temp files and external storage for it.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0001/
+    - https://developer.android.com/privacy-and-security/security-tips#internal-storage
+  classification:
+    cwe-id: CWE-922
+    owasp-mobile: M9:2024 Insecure Data Storage
+    masvs: MASVS-STORAGE-1
+  tags: android,code,storage,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: world-accessible
+        severity: high
+        dsl: ['key in ["android_world_readable", "android_world_writable", "android_world_read_write"]']
+      - type: dsl
+        name: external-storage
+        dsl: ['key == "android_read_write_external"']
+      - type: dsl
+        name: temp-files
+        dsl: ['key == "android_temp_file"']
+      - type: dsl
+        name: app-directory
+        severity: info
+        dsl: ['key == "android_write_app_dir"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

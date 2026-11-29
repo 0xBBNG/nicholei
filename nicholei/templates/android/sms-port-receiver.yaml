@@ -1,0 +1,29 @@
+id: android-sms-port-receiver
+
+info:
+  name: Data SMS Receiver Listening on a Port
+  author: nicholei
+  severity: medium
+  description: |
+    A receiver accepts binary (data) SMS on a specific port. Anyone who knows the phone number and port
+    can send it data remotely, a channel commonly used for silent commands.
+  remediation: Remove the data-SMS receiver, or authenticate and strictly validate every message it handles.
+  reference:
+    - https://developer.android.com/reference/android/telephony/SmsManager
+  classification:
+    cwe-id: CWE-940
+    owasp-mobile: M4:2024 Insufficient Input/Output Validation
+    masvs: MASVS-PLATFORM-1
+  tags: android,manifest,sms,mobsf
+  platform: android
+
+mobsf:
+  - select: ['manifest_analysis.manifest_findings[*]']
+    matchers:
+      - type: dsl
+        dsl: ['item.rule == "sms_receiver_port_found"']
+    extractors:
+      - type: regex
+        name: port
+        regex: ['Port: (\d+)']
+        group: 1

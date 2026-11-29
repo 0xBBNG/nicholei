@@ -1,0 +1,33 @@
+id: firebase-database-url
+
+info:
+  name: Firebase Realtime Database URL
+  author: nicholei
+  severity: info
+  description: |
+    The app references a Firebase Realtime Database. The URL is handed to
+    `firebase-database-readable` to check whether the database security rules allow
+    unauthenticated reads.
+  reference:
+    - https://firebase.google.com/docs/database/security
+  tags: exposure,firebase,android,ios
+  platform: android,ios
+
+mobsf:
+  - select:
+      - firebase_urls[*]
+      - secrets[*]
+      - urls[*]
+    extractors:
+      - type: regex
+        name: firebase_url
+        regex:
+          - 'https://[a-z0-9][a-z0-9\-]*(?:-default-rtdb)?(?:\.[a-z0-9\-]+)?\.(?:firebaseio\.com|firebasedatabase\.app)'
+
+file:
+  - extensions: all   # includes extension-less iOS executables and binary plists (decoded)
+    extractors:
+      - type: regex
+        name: firebase_url
+        regex:
+          - 'https://[a-z0-9][a-z0-9\-]*(?:-default-rtdb)?(?:\.[a-z0-9\-]+)?\.(?:firebaseio\.com|firebasedatabase\.app)'

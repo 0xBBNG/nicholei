@@ -1,0 +1,46 @@
+# Managed tool manifest. Nicholei installs this automatically the first time a template uses
+# `tool: gapichecker`, or ahead of time with `nicholei -install`.
+id: gapichecker
+name: GapiChecker
+description: Checks which billable Google Maps / Google APIs accept a given API key.
+homepage: https://github.com/z3n70/GapiChecker
+# Pinned commit. The downloaded script is verified against the sha256 below, so a changed upstream
+# repository can never silently swap the code nicholei executes.
+version: 74b23a591653b3806ae1c5022ff0eb4db48a9639
+
+source: &source
+  download:
+    url: https://github.com/z3n70/GapiChecker/archive/74b23a591653b3806ae1c5022ff0eb4db48a9639.zip
+    strip-components: 1
+    verify:
+      gmaps.rb: 4c38a0b4309fdbcd28dd9cceb39f4510c0699a84952b0ecfd953980e1127693f
+
+# Methods are tried in order; the first one whose requirements are present is used.
+methods:
+  # Gems are pinned (reproducible installs). multi_xml is held at 0.6.0 because newer releases pull
+  # bigdecimal 4.x, a native extension that cannot compile without a C toolchain (e.g. ruby:*-slim).
+  - id: native
+    requires: [ruby, gem]
+    install:
+      - *source
+      # gems go into the tool's own directory - the system Ruby is never modified
+      # GEM_HOME (set in env below) instead of --install-dir: --install-dir hides Ruby's default gems
+      # from the resolver, which then tries to build bigdecimal from source
+      - run: [gem, install, --no-document,
+              "multi_xml:0.6.0", "mini_mime:1.1.5", "csv:3.3.2", "httparty:0.24.3", "colorize:1.1.0"]
+    env:
+      GEM_HOME: "{{dir}}/gems"
+    command: [ruby, "{{dir}}/gmaps.rb"]
+    check: [ruby, -e, "require 'httparty'; require 'colorize'"]
+
+  - id: docker
+    requires: [docker]
+    install:
+      - *source
+      - run: [docker, run, --rm, --user, "{{uid}}:{{gid}}", -e, HOME=/tmp, -e, GEM_HOME=/tool/gems,
+              -v, "{{dir}}:/tool", "ruby:3.2-slim", gem, install, --no-document,
+              "multi_xml:0.6.0", "mini_mime:1.1.5", "csv:3.3.2", "httparty:0.24.3", "colorize:1.1.0"]
+    command: [docker, run, --rm, -i, --user, "{{uid}}:{{gid}}", -e, HOME=/tmp, -e, GEM_HOME=/tool/gems,
+              -v, "{{dir}}:/tool", "ruby:3.2-slim", ruby, /tool/gmaps.rb]
+    check: [docker, run, --rm, --user, "{{uid}}:{{gid}}", -e, HOME=/tmp, -e, GEM_HOME=/tool/gems,
+            -v, "{{dir}}:/tool", "ruby:3.2-slim", ruby, -e, "require 'httparty'; require 'colorize'"]

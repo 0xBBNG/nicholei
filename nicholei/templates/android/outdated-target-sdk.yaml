@@ -1,0 +1,32 @@
+id: android-outdated-target-sdk
+
+info:
+  name: Outdated targetSdkVersion
+  author: nicholei
+  severity: low
+  description: |
+    The app targets an old API level, so Android keeps legacy, less secure behaviour for it: implicit
+    component exports, broad storage access, missing PendingIntent mutability defaults, and older
+    cleartext/TLS defaults. Google Play also rejects updates below its current target level.
+  remediation: Raise targetSdkVersion to the latest level required by Google Play and adapt to the stricter defaults.
+  reference:
+    - https://developer.android.com/google/play/requirements/target-sdk
+  classification:
+    cwe-id: CWE-1104
+    owasp-mobile: M8:2024 Security Misconfiguration
+    masvs: MASVS-CODE-1
+  tags: android,manifest,target-sdk
+  platform: android
+
+variables:
+  min_target_sdk: 34   # override with: -var min_target_sdk=35
+
+mobsf:
+  - select: ['$']
+    matchers:
+      - type: dsl
+        dsl: ['to_number(item.target_sdk) != null && to_number(item.target_sdk) < to_number(min_target_sdk)']
+    extractors:
+      - type: dsl
+        name: target_sdk
+        dsl: ['item.target_sdk']

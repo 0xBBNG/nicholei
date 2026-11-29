@@ -1,0 +1,30 @@
+id: android-sql-injection-risk
+
+info:
+  name: Raw SQL Queries (SQL Injection Risk)
+  author: nicholei
+  severity: medium
+  description: |
+    The app builds SQLite queries with rawQuery/execSQL. If any part of the statement comes from
+    untrusted input (intents, deep links, content-provider selection args, server data), local SQL
+    injection is possible, which matters most when the database is reachable through an exported
+    content provider.
+  remediation: Use parameterised queries (selectionArgs / ? placeholders) or Room, and never concatenate input into SQL.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-CODE/MASTG-TEST-0025/
+  classification:
+    cwe-id: CWE-89
+    owasp-mobile: M4:2024 Insufficient Input/Output Validation
+    masvs: MASVS-CODE-4
+  tags: android,code,sqli,injection,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers:
+      - type: dsl
+        dsl: ['key == "android_sql_raw_query"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

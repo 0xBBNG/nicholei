@@ -1,0 +1,39 @@
+id: android-nsc-pinning-config
+
+info:
+  name: Certificate Pinning Weakened in Network Security Config
+  author: nicholei
+  severity: high
+  description: |
+    The Network Security Configuration either bypasses its own certificate pins (overridePins="true"),
+    trusts bundled debug certificates through debug-overrides in a debuggable build, or pins
+    certificates that expire, after which pinning is silently disabled.
+  remediation: |
+    Do not set overridePins="true" for trust anchors in release configs, keep debug-overrides for debug
+    builds only, and rotate pin-sets with backup pins before the expiration date.
+  reference:
+    - https://developer.android.com/privacy-and-security/security-config#CertificatePinning
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0022/
+  classification:
+    cwe-id: CWE-295
+    owasp-mobile: M5:2024 Insecure Communication
+    masvs: MASVS-NETWORK-2
+  tags: android,network,nsc,pinning,mobsf
+  platform: android
+
+mobsf:
+  - select: ['network_security.network_findings[*]']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: pinning-bypass
+        severity: high
+        dsl: ['regex("(?i)bypass certificate pinning|trust bundled debug certs", item.description)']
+      - type: dsl
+        name: pin-expiry
+        severity: info
+        dsl: ['regex("(?i)pinning expires", item.description)']
+    extractors:
+      - type: dsl
+        name: scope
+        dsl: ['item.scope']

@@ -1,0 +1,15 @@
+# Optional. Copy to ./nicholei.yaml or ~/.nicholei/config.yaml - nicholei works without any config.
+
+mobsf:
+  mode: auto              # auto (local install, else docker) | local | docker | off
+  # image: opensecurity/mobile-security-framework-mobsf:latest
+  # bin: /opt/tools/MobSF/venv/bin/mobsf
+  # url: http://127.0.0.1:8000   # use an existing server instead of starting one
+  # api_key: set MOBSF_API_KEY instead of storing the key here
+
+# tools:                  # only to use your own copy instead of the managed install
+#   gapichecker: /opt/tools/GapiChecker/gmaps.rb
+
+http:
+  # proxy: http://127.0.0.1:8080   # send http-template traffic through Burp
+  insecure: false

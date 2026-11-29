@@ -1,0 +1,59 @@
+id: ios-library-hardening
+
+info:
+  name: Bundled Dylibs / Frameworks Missing Hardening
+  author: nicholei
+  severity: low
+  description: |
+    Embedded dynamic libraries and frameworks lack exploit mitigations (stack canary, ARC, PIE) or ship
+    unstripped symbols. Like native libraries on Android this is defence in depth: exploitation needs a
+    separate memory-corruption bug. Raise the severity for first-party frameworks that parse untrusted data.
+  remediation: Rebuild first-party frameworks with hardening flags and update third-party SDKs.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/ios/MASVS-CODE/MASTG-TEST-0087/
+  classification:
+    cwe-id: CWE-693
+    owasp-mobile: M7:2024 Insufficient Binary Protections
+    masvs: MASVS-CODE-4
+  tags: ios,binary,hardening,framework,mobsf
+  platform: ios
+
+mobsf:
+  - select: ['dylib_analysis[*]', 'framework_analysis[*]']
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: no-stack-canary
+        dsl: ['lower(item.stack_canary.severity) in ["high", "warning"]']
+      - type: dsl
+        name: no-arc
+        dsl: ['lower(item.arc.severity) in ["high", "warning"]']
+      - type: dsl
+        name: no-pie
+        dsl: ['lower(item.pie.severity) in ["high", "warning"]']
+      - type: dsl
+        name: not-stripped
+        severity: info
+        dsl: ['lower(item.symbol.severity) in ["high", "warning"]']
+    extractors:
+      - type: dsl
+        name: library
+        dsl: ['item.name']
+
+# Without MobSF: embedded frameworks / dylibs parsed by Nicholei's Mach-O reader.
+file:
+  - macho: true
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: no-stack-canary
+        dsl: ['path != ios_executable && macho.filetype in ["dylib", "bundle"] && !macho.stack_canary']
+      - type: dsl
+        name: no-arc
+        dsl: ['path != ios_executable && macho.filetype in ["dylib", "bundle"] && !macho.arc']
+    extractors:
+      - type: dsl
+        name: library
+        dsl: ['path']

@@ -1,0 +1,61 @@
+id: android-native-library-hardening
+
+info:
+  name: Native Libraries Missing Exploit Mitigations
+  author: nicholei
+  severity: low
+  description: |
+    Shared libraries (lib/*/*.so) were built without standard compiler and linker hardening: stack
+    canaries, NX, PIE, full RELRO, FORTIFY_SOURCE, or with an RPATH/RUNPATH set. Missing mitigations
+    make memory-corruption bugs in these libraries easier to exploit.
+  impact: |
+    Defence in depth only: exploitation still needs a separate memory-corruption bug reachable with
+    attacker input. MobSF grades these high; this template uses low/info for that reason. Raise the
+    severity if the libraries are first-party and parse untrusted data.
+  remediation: |
+    Rebuild first-party native code with -fstack-protector-strong, -D_FORTIFY_SOURCE=2, -fPIC/-pie,
+    -Wl,-z,relro,-z,now and without RPATH; update third-party SDKs to hardened releases.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-CODE/MASTG-TEST-0044/
+    - https://developer.android.com/ndk/guides/abis
+  classification:
+    cwe-id: CWE-693
+    owasp-mobile: M7:2024 Insufficient Binary Protections
+    masvs: MASVS-CODE-4
+  tags: android,native,binary,hardening,mobsf
+  platform: android
+
+# One finding per missing mitigation; the affected libraries are listed under `library`.
+mobsf:
+  - select: ['binary_analysis[*]']
+    match-all: true          # a library can miss several mitigations; report each one
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: no-stack-canary
+        severity: low
+        dsl: ['lower(item.stack_canary.severity) == "high"']
+      - type: dsl
+        name: no-nx
+        severity: low
+        dsl: ['lower(item.nx.severity) == "high"']
+      - type: dsl
+        name: no-pie
+        severity: low
+        dsl: ['lower(item.pie.severity) == "high"']
+      - type: dsl
+        name: no-relro
+        severity: low
+        dsl: ['lower(item.relocation_readonly.severity) == "high"']
+      - type: dsl
+        name: rpath-set
+        severity: info
+        dsl: ['lower(item.rpath.severity) in ["high", "warning"] || lower(item.runpath.severity) in ["high", "warning"]']
+      - type: dsl
+        name: not-fortified
+        severity: info
+        dsl: ['lower(item.fortify.severity) in ["high", "warning"]']
+    extractors:
+      - type: dsl
+        name: library
+        dsl: ['item.name']

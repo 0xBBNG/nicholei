@@ -1,0 +1,51 @@
+id: android-dex-indicators
+
+info:
+  name: Risky API Indicators in DEX (No MobSF Code Analysis)
+  author: nicholei
+  severity: medium
+  description: |
+    Fallback for when MobSF's Java code analysis is missing (no report, or decompilation failed): the
+    DEX string tables reference APIs and strings associated with:
+      * ecb-mode: an ECB cipher transformation string (e.g. "AES/ECB/PKCS5Padding");
+      * allow-all-hostname-verifier: the allow-all hostname verifier;
+      * trust-all-trustmanager: class names typical of trust-all TrustManagers;
+      * webview-remote-debugging: WebView remote debugging (often legitimately gated on debug builds);
+      * javascript-interface: native objects exposed to WebView JavaScript.
+    These are indicators, not confirmed issues: the reference may sit in an unused library path, so
+    confirm each one in the decompiled code (jadx) before reporting it.
+  remediation: See the matching MobSF-based templates (android-weak-cryptography, android-insecure-tls-validation, android-webview-misconfiguration).
+  reference:
+    - https://mas.owasp.org/MASTG/
+  classification:
+    masvs: MASVS-CODE-4
+  tags: android,code,dex,fallback
+  platform: android
+
+file:
+  - extensions: [dex]
+    match-all: true
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: ecb-mode
+        dsl: ['len(keys(report.code_analysis.findings)) == 0 && regex("(?:AES|DESede|DES|Blowfish)/ECB/", content)']
+      - type: dsl
+        name: allow-all-hostname-verifier
+        dsl: ['len(keys(report.code_analysis.findings)) == 0 && regex("ALLOW_ALL_HOSTNAME_VERIFIER|AllowAllHostnameVerifier", content)']
+      - type: dsl
+        name: trust-all-trustmanager
+        dsl: ['len(keys(report.code_analysis.findings)) == 0 && regex("(?i)trust_?all_?(?:certs|certificates|x509|manager)|NullX509TrustManager|AcceptAllTrustManager|InsecureTrustManager", content)']
+      - type: dsl
+        name: webview-remote-debugging
+        severity: low
+        dsl: ['len(keys(report.code_analysis.findings)) == 0 && contains(content, "setWebContentsDebuggingEnabled")']
+      - type: dsl
+        name: javascript-interface
+        severity: info
+        dsl: ['len(keys(report.code_analysis.findings)) == 0 && contains(content, "addJavascriptInterface")']
+    extractors:
+      - type: regex
+        name: transformation
+        matcher: ecb-mode
+        regex: ['(?:AES|DESede|DES|Blowfish)/ECB/[A-Za-z0-9]+']

@@ -1,0 +1,88 @@
+id: google-api-key-unrestricted
+
+info:
+  name: Unrestricted Google API Key (GapiChecker)
+  author: nicholei
+  severity: medium
+  description: |
+    The Google API key embedded in the application was submitted to GapiChecker
+    (https://github.com/z3n70/GapiChecker), which confirmed that Google accepted it for one or
+    more billable Google Maps Platform / Google APIs without any application or API restriction.
+  impact: |
+    Anyone who unpacks the application can use the key from their own infrastructure. Requests are
+    billed to the application owner's Google Cloud project (the cost per 1000 requests of every
+    accepted API is listed under "Extracted"), and exhausting the quota makes the app's own map
+    and location features stop working.
+  remediation: |
+    In Google Cloud Console (APIs & Services -> Credentials):
+      1. Add an application restriction: Android apps (package name + signing certificate SHA-1)
+         or iOS apps (bundle ID).
+      2. Add API restrictions so the key can only call the APIs the app actually uses.
+      3. Rotate the key, because the current one is already public.
+      4. Set per-API quotas and billing alerts.
+  reference:
+    - https://github.com/z3n70/GapiChecker
+    - https://developers.google.com/maps/api-security-best-practices
+    - https://github.com/streaak/keyhacks#Google-Maps-API-key
+  classification:
+    cwe-id: CWE-284
+    owasp-mobile: M1:2024 Improper Credential Usage
+    masvs: MASVS-AUTH-1
+  tags: cloud,google,api-key,gapichecker,android,ios
+  platform: android,ios
+
+requires:
+  - google_api_key
+
+exec:
+  # Managed tool: Nicholei installs GapiChecker (pinned + hash-verified, see
+  # nicholei/tools/gapichecker.yaml) the first time this template runs, natively when Ruby is
+  # present and otherwise in a ruby:3.2-slim container.
+  - tool: gapichecker
+    # GapiChecker prompts for the key on stdin (`gets`), so the key is piped in rather than
+    # passed as an argument.
+    stdin: "{{google_api_key}}\n"
+    timeout: 300
+    strip-ansi: true
+    # GapiChecker prints one block per API:
+    #   "15. APIKey Place Detail $17 Per 1000 Request"
+    #   "Vulnerable => https://maps.googleapis.com/..."   or   "Not Vulnerable"
+    # Splitting turns every block into its own event, so each accepted API is graded on its own.
+    split: '(?m)^(?=\d+\.\s+APIKey\s)'
+
+    # The most severe matching matcher sets the finding severity. Findings are grouped per
+    # severity, so the report gets one finding per level listing every accepted API.
+    matchers-condition: or
+    matchers:
+      - type: regex
+        name: high-cost-apis
+        severity: high
+        # >= $17 per 1000 requests: Places (Find Place, Details, Nearby, Text Search) and Roads Speed Limits
+        regex:
+          - '(?s)^\d+\.\s+APIKey\s+(Find Place|Place Detail|Nearby Search|Text Search|Speed Limit)\b.*?\nVulnerable =>'
+
+      - type: regex
+        name: billable-apis
+        severity: medium
+        # every other paid API (Static Maps, Street View, Directions, Geocoding, Custom Search, Roads ...)
+        regex:
+          - '(?s)^\d+\.\s+APIKey\s+(?!Place Embed)[^\n]+\n\s*Vulnerable =>'
+
+      - type: regex
+        name: no-cost-apis
+        severity: low
+        # the Maps Embed API is free to use, so an open key here has very limited financial impact
+        regex:
+          - '(?s)^\d+\.\s+APIKey\s+Place Embed\b.*?\nVulnerable =>'
+
+    extractors:
+      - type: regex
+        name: vulnerable_api
+        regex:
+          - '(?m)^\d+\.\s+APIKey\s+(.+?Per 1000 Request)\s*$'
+        group: 1
+      - type: regex
+        name: poc
+        regex:
+          - '(?m)^Vulnerable =>\s*(.+)$'
+        group: 1

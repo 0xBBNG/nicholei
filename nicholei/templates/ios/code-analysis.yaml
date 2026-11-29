@@ -1,0 +1,36 @@
+id: ios-code-analysis
+
+info:
+  name: MobSF iOS Code-Analysis Findings
+  author: nicholei
+  severity: medium
+  description: |
+    Findings from MobSF's Swift / Objective-C rules (present when source or a classdump was analysed):
+    insecure storage, weak crypto, WebView, TLS, logging, jailbreak detection... Each rule is reported
+    with MobSF's severity mapping (high to high, warning to medium) and the affected files.
+  reference:
+    - https://mas.owasp.org/MASTG/
+  classification:
+    masvs: MASVS-CODE-4
+  tags: ios,code,mobsf
+  platform: ios
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: high
+        severity: high
+        dsl: ['lower(item.metadata.severity) == "high"']
+      - type: dsl
+        name: warning
+        severity: medium
+        dsl: ['lower(item.metadata.severity) == "warning"']
+    extractors:
+      - type: dsl
+        name: rule
+        dsl: ['key']
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

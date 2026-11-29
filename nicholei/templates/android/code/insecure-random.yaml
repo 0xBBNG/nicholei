@@ -1,0 +1,28 @@
+id: android-insecure-random
+
+info:
+  name: Insecure Random Number Generator
+  author: nicholei
+  severity: medium
+  description: |
+    The code uses java.util.Random / Math.random(), which are predictable. This is a vulnerability
+    when the values protect anything: tokens, nonces, IVs, keys, OTPs or identifiers.
+  remediation: Use java.security.SecureRandom (or the Keystore / Tink) for every security-relevant random value.
+  reference:
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0016/
+  classification:
+    cwe-id: CWE-330
+    owasp-mobile: M10:2024 Insufficient Cryptography
+    masvs: MASVS-CRYPTO-1
+  tags: android,code,crypto,random,mobsf
+  platform: android
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    matchers:
+      - type: dsl
+        dsl: ['key == "android_insecure_random"']
+    extractors:
+      - type: dsl
+        name: affected_file
+        dsl: ['keys(item.files)']

@@ -1,0 +1,47 @@
+id: android-permissions
+
+info:
+  name: Sensitive Permissions Requested
+  author: nicholei
+  severity: info
+  description: |
+    Permissions the app requests that give access to user data or powerful device features. Each one
+    must be justified by a feature, because unused permissions widen the impact of any compromise.
+  remediation: Remove permissions that are not strictly required, and request runtime permissions only when the feature is used.
+  reference:
+    - https://developer.android.com/guide/topics/permissions/overview
+    - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0024/
+  classification:
+    cwe-id: CWE-250
+    owasp-mobile: M6:2024 Inadequate Privacy Controls
+    masvs: MASVS-PRIVACY-1
+  tags: android,permissions,privacy,mobsf
+  platform: android
+
+variables:
+  # powerful permissions that are frequently abused and need a strong justification
+  high_risk: >-
+    android.permission.SYSTEM_ALERT_WINDOW android.permission.REQUEST_INSTALL_PACKAGES
+    android.permission.READ_SMS android.permission.RECEIVE_SMS android.permission.SEND_SMS
+    android.permission.READ_CALL_LOG android.permission.PROCESS_OUTGOING_CALLS
+    android.permission.BIND_ACCESSIBILITY_SERVICE android.permission.QUERY_ALL_PACKAGES
+    android.permission.MANAGE_EXTERNAL_STORAGE android.permission.WRITE_SETTINGS
+    android.permission.BIND_DEVICE_ADMIN android.permission.READ_PHONE_NUMBERS
+    android.permission.ACCESS_BACKGROUND_LOCATION android.permission.PACKAGE_USAGE_STATS
+
+mobsf:
+  - select: ['permissions.*']
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: high-risk
+        severity: low
+        dsl: ['key in split(high_risk, " ")']
+      - type: dsl
+        name: dangerous
+        severity: info
+        dsl: ['item.status == "dangerous"']
+    extractors:
+      - type: dsl
+        name: permission
+        dsl: ['key']

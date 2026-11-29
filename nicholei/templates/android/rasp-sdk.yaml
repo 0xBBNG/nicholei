@@ -1,0 +1,34 @@
+id: android-rasp-sdk
+
+info:
+  name: RASP / App-Shielding SDK Detected
+  author: nicholei
+  severity: info
+  description: |
+    The app embeds a runtime application self-protection (RASP) or app-shielding SDK. These usually add
+    root/emulator/debugger/hook detection, tamper checks and sometimes screen-capture protection that
+    MobSF's static rules do not recognise. Plan dynamic testing accordingly (bypass needed), and check
+    whether the SDK's verdicts are enforced server-side or only on the device.
+  reference:
+    - https://mas.owasp.org/MASVS/11-MASVS-RESILIENCE/
+  classification:
+    masvs: MASVS-RESILIENCE-1
+  tags: android,resilience,rasp,inventory
+  platform: android
+
+file:
+  - extensions: [dex]
+    extractors:
+      - type: regex
+        name: rasp_vendor
+        # DEX type descriptors look like Lapp/talsec/rasp/...;
+        regex: ['L(app/talsec|com/aheaditec/talsec|no/promon|io/approov|com/zimperium|com/appdome|com/guardsquare/dexguard|com/verimatrix|com/jscrambler|com/licel/dexprotector|com/inka/appsealing|com/lockincomp/liappagent|com/arxan|com/digital/ai)/']
+        group: 1
+
+mobsf:
+  - select: ['code_analysis.findings.*']
+    extractors:
+      - type: regex
+        name: rasp_vendor
+        regex: ['"(app/talsec|com/aheaditec/talsec|no/promon|io/approov|com/zimperium|com/appdome|com/guardsquare/dexguard|com/verimatrix|com/jscrambler|com/licel/dexprotector|com/inka/appsealing|com/lockincomp/liappagent|com/arxan|com/digital/ai)/']
+        group: 1
